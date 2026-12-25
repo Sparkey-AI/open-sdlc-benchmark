@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: >-
+  If you use these figures, cite the benchmark with the edition date from
+  https://research.sparkey.ai/v1/manifest.json and the cohort you used.
+type: dataset
+title: "SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark"
+abstract: >-
+  Pull-request delivery metrics (cycle time, time to first review, merge rate,
+  size, revert and changes-requested rates) and AI coding agent usage
+  (AI-assisted and agent-authored shares, agent and tool mix, session token
+  usage), measured daily on sampled public GitHub repositories and public
+  session datasets.
+authors:
+  - name: Sparkey AI
+    website: "https://sparkey.ai"
+url: "https://sparkey.ai/sdlc-benchmark/"
+repository: "https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark"
+repository-code: "https://github.com/Sparkey-AI/open-sdlc-benchmark"
+repository-artifact: "https://research.sparkey.ai/v1/manifest.json"
+license: CC-BY-4.0
+keywords:
+  - sdlc
+  - software delivery
+  - pull requests
+  - code review
+  - ai coding agents
+  - open source
+  - benchmark

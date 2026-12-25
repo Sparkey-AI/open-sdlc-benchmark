@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.sparkey/research-benchmark",
+  "description": "Open-source SDLC, delivery and AI coding agent usage benchmark from public GitHub data",
+  "title": "Sparkey open-source SDLC and AI usage benchmark",
+  "version": "0.1.1",
+  "websiteUrl": "https://sparkey.ai/agents/",
+  "repository": {
+    "url": "https://github.com/Sparkey-AI/open-sdlc-benchmark",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://research.sparkey.ai/mcp"
+    }
+  ]
+}

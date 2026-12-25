@@ -1,0 +1,14 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Sparkey Open SDLC Benchmark",
+  "description": "Open benchmark of pull-request delivery metrics and AI coding agent usage on public GitHub repositories, served as a JSON API, a read-only remote MCP server and a Hugging Face dataset.",
+  "folders": ["examples", "skills"],
+  "excludeFolders": [".github", "scripts"],
+  "rules": [
+    "Read the edition date from https://research.sparkey.ai/v1/manifest.json and state it with every figure.",
+    "Use metric ids and definitions from metrics.json; do not substitute a similar-sounding metric.",
+    "Give the figure's own sample size from metric_samples, and treat a null figure as withheld, not zero.",
+    "Present figures as describing the sampled public repositories, not all software teams.",
+    "Credit Sparkey AI under CC BY 4.0 and keep the source dataset attributions listed in method.json."
+  ]
+}

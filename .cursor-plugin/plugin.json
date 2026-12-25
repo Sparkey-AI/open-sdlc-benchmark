@@ -1,0 +1,21 @@
+{
+  "name": "sparkey-sdlc-benchmark",
+  "version": "0.1.0",
+  "description": "Open SDLC and AI coding agent benchmark from public GitHub repositories: the read-only remote MCP server and a skill that explains how to answer and cite.",
+  "author": {
+    "name": "Sparkey AI"
+  },
+  "homepage": "https://sparkey.ai/sdlc-benchmark/",
+  "repository": "https://github.com/Sparkey-AI/open-sdlc-benchmark",
+  "license": "MIT",
+  "keywords": [
+    "sdlc",
+    "benchmark",
+    "pull-requests",
+    "dora",
+    "ai-coding-agents",
+    "open-source",
+    "engineering-metrics"
+  ],
+  "logo": "assets/icon.png"
+}

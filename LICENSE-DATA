@@ -1,0 +1,21 @@
+Benchmark data licence
+
+The benchmark's figures and files (the JSON API at https://research.sparkey.ai,
+the Hugging Face dataset sparkey-ai/open-sdlc-benchmark, and the figures quoted
+in this repository's README.md and examples/) are licensed under the Creative
+Commons Attribution 4.0 International licence (CC BY 4.0):
+
+    https://creativecommons.org/licenses/by/4.0/
+    Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Attribution to give when you reuse them:
+
+    Sparkey AI, open-source SDLC and AI usage benchmark, https://sparkey.ai/sdlc-benchmark/ and https://research.sparkey.ai, licensed CC BY 4.0.
+
+The figures are derived in part from public datasets that keep their own
+licences and attribution. The current list, with pinned revisions, is in
+https://research.sparkey.ai/v1/benchmark/method.json under "datasets"; the
+README lists the datasets used by the current edition.
+
+The code in this repository (scripts/, examples/*.py, the manifests and the
+skill) is licensed under the MIT licence in LICENSE.

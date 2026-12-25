@@ -1,0 +1,15 @@
+{
+  "name": "sparkey",
+  "description": "Sparkey AI plugins: the open SDLC and AI coding agent benchmark.",
+  "owner": {
+    "name": "Sparkey AI",
+    "url": "https://sparkey.ai"
+  },
+  "plugins": [
+    {
+      "name": "sparkey-sdlc-benchmark",
+      "source": "./",
+      "description": "Open SDLC and AI coding agent benchmark: the read-only remote MCP server and the sdlc-benchmark skill."
+    }
+  ]
+}

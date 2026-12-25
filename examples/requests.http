@@ -1,0 +1,81 @@
+# Requests for every operation in https://research.sparkey.ai/openapi.json.
+# Runs in editors that read .http files (for example the VS Code REST Client
+# extension or JetBrains HTTP Client). No key or sign-in is needed.
+
+@api = https://research.sparkey.ai
+
+### Edition manifest: edition date, generation time, every file with size and SHA-256
+GET {{api}}/v1/manifest.json
+
+### Same file, revalidated: 304 when unchanged (paste the ETag from the previous response)
+GET {{api}}/v1/manifest.json
+If-None-Match: W/"<etag from the previous response>"
+
+### Metric definitions
+GET {{api}}/v1/benchmark/metrics.json
+
+### Method: sampling, weighting, quantiles, publication minimums, cohorts and source datasets
+GET {{api}}/v1/benchmark/method.json
+
+### Pull-request delivery metrics, all sampled repositories pooled
+GET {{api}}/v1/benchmark/cohorts/all.json
+
+### Pull-request delivery metrics, cohort agent_pr
+GET {{api}}/v1/benchmark/cohorts/agent_pr.json
+
+### Pull-request delivery metrics, cohort cloud_agent
+GET {{api}}/v1/benchmark/cohorts/cloud_agent.json
+
+### Pull-request delivery metrics, cohort trending
+GET {{api}}/v1/benchmark/cohorts/trending.json
+
+### Pull-request delivery metrics, cohort session
+GET {{api}}/v1/benchmark/cohorts/session.json
+
+### AI coding agent and tool mix shares, by cohort and month
+GET {{api}}/v1/benchmark/agents.json
+
+### Coding-agent session and token usage from public session datasets
+GET {{api}}/v1/benchmark/sessions.json
+
+### Sampled repositories with per-repository summaries (about 2 MB)
+GET {{api}}/v1/benchmark/repositories.json
+
+### Monthly series per repository (about 4 MB)
+GET {{api}}/v1/benchmark/repository_months.json
+
+### Keyword search over the website and the benchmark definitions (Markdown)
+GET {{api}}/.well-known/search?q=review%20latency
+
+### MCP server card
+GET {{api}}/mcp/server-card
+
+### MCP: list tools (streamable HTTP, stateless, JSON responses)
+POST {{api}}/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+
+### MCP: call a tool
+POST {{api}}/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "get_cohort_benchmark", "arguments": {"cohort": "all", "metric_ids": ["merge_rate"], "author_class": "agent"}}}
+
+### A2A agent card
+GET {{api}}/.well-known/agent-card.json
+
+### A2A: ask a question in plain text (JSON-RPC 2.0, protocol 1.0)
+POST {{api}}/a2a
+Content-Type: application/json
+A2A-Version: 1.0
+
+{"jsonrpc": "2.0", "id": 1, "method": "SendMessage", "params": {"message": {"role": "ROLE_USER", "messageId": "example-1", "parts": [{"text": "What is the median PR cycle time for agent-authored pull requests?"}]}}}
+
+### Usage of this service by client family over the last 30 days
+GET {{api}}/usage.json
+
+### Health
+GET {{api}}/healthz

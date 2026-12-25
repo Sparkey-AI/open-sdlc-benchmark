@@ -1,0 +1,184 @@
+# Open SDLC Benchmark
+
+An open benchmark of software delivery and AI coding agent use, measured every day on sampled public GitHub repositories and public coding-agent session datasets. It reports pull-request cycle time, time to first review, merge rate, size, revert and changes-requested rates, split by who opened the pull request (a person, a person with an AI tool marker, a coding agent or a bot), plus agent and tool mix and session token usage.
+
+Figures: [sparkey.ai/sdlc-benchmark](https://sparkey.ai/sdlc-benchmark/) · API: [research.sparkey.ai](https://research.sparkey.ai/v1/manifest.json) · MCP: `https://research.sparkey.ai/mcp` · Dataset: [Hugging Face](https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark) · Licence: data CC BY 4.0, code MIT
+
+## Headline figures
+
+<!-- figures:start -->
+Edition **2026-12-25** (generated 2026-12-25T08:27:05+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
+
+| Pull requests by | Sampled PRs | Repositories | Merge rate | Median cycle time | Median time to first review | Median size (lines) |
+|---|---:|---:|---:|---:|---:|---:|
+| Human | 433,821 | 1,034 | 83.2% | 6.63 h | 5.71 h | 79 |
+| AI-assisted (person, with an AI tool marker) | 67,135 | 930 | 83.2% | 11.35 h | 16.97 h | 165 |
+| Coding agent | 17,168 | 778 | 69.8% | 2.40 h | 1.84 h | 78 |
+
+Of 518,124 sampled non-bot pull requests in 1,039 repositories, 13.9% were AI-assisted and 3.1% were opened by a coding agent (weighted shares).
+
+These figures describe the sampled public GitHub repositories, not all of open source and not private teams. Agent attribution relies on visible markers (an agent's own account or branch convention, a co-author trailer or generated-with footer); AI use that leaves no trace is counted as human. Rates and medians are weighted; cycle time covers merged pull requests and time to first review covers reviewed ones, and each figure's own sample size is in [`cohorts/all.json`](https://research.sparkey.ai/v1/benchmark/cohorts/all.json).
+<!-- figures:end -->
+
+## Use it
+
+### 1. Call the API
+
+Static JSON files, no key. The [manifest](https://research.sparkey.ai/v1/manifest.json) lists every file; [`openapi.json`](https://research.sparkey.ai/openapi.json) describes them.
+
+```bash
+curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_at, files: (.files | length)}'
+```
+
+```json
+{
+  "edition": "2026-12-25",
+  "generated_at": "2026-12-25T08:27:05+00:00",
+  "files": 11
+}
+```
+
+[`examples/requests.http`](examples/requests.http) has a request for every operation in the OpenAPI description.
+
+### 2. Add the MCP server to your assistant
+
+A read-only remote server on streamable HTTP with no sign-in, listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) as `ai.sparkey/research-benchmark`. It has eight tools; start with `get_benchmark_overview`.
+
+Claude Code ([docs](https://code.claude.com/docs/en/mcp)):
+
+```bash
+claude mcp add --transport http sparkey-research https://research.sparkey.ai/mcp
+```
+
+Codex CLI ([docs](https://developers.openai.com/codex/mcp)):
+
+```bash
+codex mcp add sparkey-research --url https://research.sparkey.ai/mcp
+```
+
+Gemini CLI ([docs](https://geminicli.com/docs/tools/mcp-server/)):
+
+```bash
+gemini mcp add --scope user --transport http sparkey-research https://research.sparkey.ai/mcp
+```
+
+Cursor, in `~/.cursor/mcp.json` or a project's `.cursor/mcp.json` ([docs](https://cursor.com/docs/context/mcp)):
+
+```json
+{
+  "mcpServers": {
+    "sparkey-research": {
+      "url": "https://research.sparkey.ai/mcp"
+    }
+  }
+}
+```
+
+GitHub Copilot in VS Code, in a workspace-root `.mcp.json` or `~/.copilot/mcp-config.json` ([docs](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)); this repository's own [`.mcp.json`](.mcp.json) is the same file:
+
+```json
+{
+  "mcpServers": {
+    "sparkey-research": {
+      "type": "http",
+      "url": "https://research.sparkey.ai/mcp"
+    }
+  }
+}
+```
+
+This repository is also a Claude Code plugin, a Cursor plugin and a Gemini CLI extension: each bundles the remote server above and the [`sdlc-benchmark` skill](skills/sdlc-benchmark/SKILL.md), and runs no local code. For chat assistants that take a custom connector URL, see [sparkey.ai/agents](https://sparkey.ai/agents/).
+
+### 3. Load the Hugging Face dataset
+
+```python
+from datasets import load_dataset
+
+figures = load_dataset("sparkey-ai/open-sdlc-benchmark", "pull_request_metrics", split="train")
+cycle = figures.filter(lambda r: r["cohort"] == "all" and r["granularity"] == "whole_period"
+                       and r["metric"] == "cycle_time_hours" and r["statistic"] == "p50")
+for r in cycle:
+    print(r["author_class"], r["value"], r["sample_rows"])
+```
+
+```text
+human 6.63 341175
+ai_assisted 11.35 52466
+agent 2.4 11818
+bot 1.54 84503
+any 5.26 489962
+```
+
+Other tables: `repositories`, `repository_months`, `agent_mix`, `session_metrics`.
+
+### 4. Answer a question in Python
+
+[`examples/answer_question.py`](examples/answer_question.py), standard library only:
+
+```python
+"""How long do coding-agent pull requests take to merge, compared with people's? Standard library only."""
+import json, urllib.request
+
+API = "https://research.sparkey.ai/v1"
+get = lambda path: json.load(urllib.request.urlopen(f"{API}/{path}", timeout=60))
+
+edition = get("manifest.json")["edition"]
+cohort = get("benchmark/cohorts/all.json")
+for row in cohort["whole_period"]:
+    if row["author_class"] in ("human", "ai_assisted", "agent"):
+        cycle = row["metrics"]["cycle_time_hours"]
+        merged = row["metric_samples"]["cycle_time_hours"]
+        print(f"{row['author_class']:>11}: median {cycle['p50']:6.2f} h (p25 {cycle['p25']}, p75 {cycle['p75']}), "
+              f"{merged['rows']:,} merged PRs in {merged['repositories']:,} repos")
+print(f"Source: Sparkey AI SDLC Benchmark, edition {edition}, cohort all, CC BY 4.0")
+```
+
+```text
+      human: median   6.63 h (p25 0.69, p75 51.71), 341,175 merged PRs in 1,031 repos
+ai_assisted: median  11.35 h (p25 0.86, p75 71.42), 52,466 merged PRs in 875 repos
+      agent: median   2.40 h (p25 0.48, p75 25.44), 11,818 merged PRs in 578 repos
+Source: Sparkey AI SDLC Benchmark, edition 2026-12-25, cohort all, CC BY 4.0
+```
+
+[`examples/walkthrough.md`](examples/walkthrough.md) answers three more questions with `curl` and `jq`, one of them over MCP.
+
+### 5. Cite it
+
+```text
+Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, edition <edition date from manifest.json>, cohort <cohort>. https://sparkey.ai/sdlc-benchmark/. Dataset: https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark. Licence: CC BY 4.0.
+```
+
+Link the file you read, so the figure can be traced. [`CITATION.cff`](CITATION.cff) holds the same reference for citation tools.
+
+## Method in brief
+
+- **Sample.** Repositories are drawn into cohorts (up to 500 each for `agent_pr` and `cloud_agent`, 300 for `trending`); `all` pools them. Pull requests are sampled per repository and month, from 2025-01-01 on. Cohort definitions and current sizes are in the method file.
+- **Weighting.** Within a cohort each pull request is weighted by the inverse of its within-month sampling probability and its repository's selection probability; `all` uses the within-month weight only and is not an estimate of any population. Medians and other quantiles are weighted lower quantiles.
+- **Withholding.** A figure is published only when its own denominator has at least 30 pull requests from at least 5 repositories; otherwise it is `null`. Small agent and tool labels are folded into `other`.
+- **Attribution.** A pull request counts as agent-authored when it was opened by a coding agent's account, or on an agent's branch convention with that agent's marker; as AI-assisted when a person opened it with an AI tool marker such as a co-author trailer. Bots are their own class and are left out of the shares.
+
+Full method: [`method.json`](https://research.sparkey.ai/v1/benchmark/method.json) and [`metrics.json`](https://research.sparkey.ai/v1/benchmark/metrics.json), or the [benchmark page](https://sparkey.ai/sdlc-benchmark/).
+
+## Licence
+
+- Data (the API, the Hugging Face dataset and the figures quoted here): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), see [`LICENSE-DATA`](LICENSE-DATA). Attribution: "Sparkey AI, open-source SDLC and AI usage benchmark, https://sparkey.ai/sdlc-benchmark/ and https://research.sparkey.ai, licensed CC BY 4.0."
+- Code in this repository (scripts, examples, manifests, the skill): MIT, see [`LICENSE`](LICENSE).
+
+## Source datasets
+
+The current edition uses these public datasets, as listed in [`method.json`](https://research.sparkey.ai/v1/benchmark/method.json), which stays the authoritative list:
+
+- AgentLogs dataset by RISEN Lab, licensed under CC BY 4.0. https://creativecommons.org/licenses/by/4.0/ ([dataset](https://huggingface.co/datasets/risenlab/agentlogs), version 1.0-20261008, revision `25549ec57745fdf174620c1e75d7fd02d9c4dc22`)
+- AIDev (AIDev-pop, repositories with more than 100 stars), Creative Commons Attribution 4.0 International (CC BY 4.0) ([dataset](https://huggingface.co/datasets/hao-li/AIDev), version v5, revision `b37f9fd1613cfec55886105bb76721918d015dc7`)
+
+Pull-request figures also come from public GitHub repositories, each listed with its URL in [`repositories.json`](https://research.sparkey.ai/v1/benchmark/repositories.json).
+
+## Report a problem
+
+Open an [issue](https://github.com/Sparkey-AI/open-sdlc-benchmark/issues/new/choose) if a figure looks wrong or if you maintain a repository and want it left out of future editions.
+
+## Keeping this README current
+
+[`scripts/update_readme.py`](scripts/update_readme.py) rebuilds the headline table from the API.
+
+Sparkey AI builds and maintains the benchmark.

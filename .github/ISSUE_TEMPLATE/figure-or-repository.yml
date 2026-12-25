@@ -1,0 +1,46 @@
+name: A figure looks wrong, or leave my repository out
+description: Report a benchmark figure that looks wrong, or ask for a repository to be excluded from future editions.
+title: "[benchmark] "
+labels: ["data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for checking the data. Please do not include personal data or secrets.
+        The method, including how repositories are sampled and when figures are withheld, is in
+        https://research.sparkey.ai/v1/benchmark/method.json.
+  - type: dropdown
+    id: request
+    attributes:
+      label: What is this about?
+      options:
+        - A figure looks wrong
+        - Leave my repository out of the benchmark
+        - Something else about the data or the API
+    validations:
+      required: true
+  - type: input
+    id: edition
+    attributes:
+      label: Edition
+      description: The edition date from https://research.sparkey.ai/v1/manifest.json, if you know it.
+      placeholder: "2026-12-25"
+  - type: input
+    id: location
+    attributes:
+      label: Where you saw it
+      description: The API file, MCP tool call, Hugging Face table or page URL, and the cohort, author class, period and metric.
+      placeholder: "https://research.sparkey.ai/v1/benchmark/cohorts/all.json, author_class agent, whole period, merge_rate"
+  - type: input
+    id: repository
+    attributes:
+      label: Repository (for exclusion requests)
+      description: owner/name on GitHub. For an exclusion, please open the issue from an account with write access to the repository, or link a maintainer's comment in it.
+      placeholder: "owner/name"
+  - type: textarea
+    id: details
+    attributes:
+      label: What you expected and what you found
+      description: For a figure, say what you expected and why (for example a count from GitHub). For an exclusion, a reason is welcome but not required.
+    validations:
+      required: true
