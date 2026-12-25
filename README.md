@@ -74,7 +74,7 @@ Cursor, in `~/.cursor/mcp.json` or a project's `.cursor/mcp.json` ([docs](https:
 }
 ```
 
-GitHub Copilot in VS Code, in a workspace-root `.mcp.json` or `~/.copilot/mcp-config.json` ([docs](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)); this repository's own [`.mcp.json`](.mcp.json) is the same file:
+GitHub Copilot in VS Code, in a workspace-root `.mcp.json` or `~/.copilot/mcp-config.json` ([docs](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)); the plugin's [`.mcp.json`](plugins/sdlc-benchmark/.mcp.json) is the same file:
 
 ```json
 {

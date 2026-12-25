@@ -23,5 +23,5 @@
   "supportUrl": "https://github.com/Sparkey-AI/open-sdlc-benchmark/issues",
   "privacyPolicyUrl": "https://sparkey.ai/privacy/",
   "termsOfServiceUrl": "https://sparkey.ai/terms/",
-  "icon": "./assets/icon.png"
+  "icon": "./.claude-plugin/icon.png"
 }

@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "sparkey-sdlc-benchmark",
-      "source": "./",
+      "source": "./plugins/sdlc-benchmark",
       "description": "Open SDLC and AI coding agent benchmark: the read-only remote MCP server and the sdlc-benchmark skill."
     }
   ]
