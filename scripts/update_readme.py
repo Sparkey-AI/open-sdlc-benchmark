@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Refresh the headline figures table in README.md from the benchmark API.
+"""Refresh the generated parts of README.md from the benchmark API: the badges, the headline figures
+table, the usage figures and the source dataset list.
 
-Rewrites only the text between the two marker comments below. Standard library
+Rewrites only the text between each pair of marker comments below. Standard library
 only. Exits non-zero, leaving README.md untouched, if the API cannot be read or
 the markers are missing.
 
@@ -13,23 +14,26 @@ import argparse
 import json
 import pathlib
 import sys
+import urllib.parse
 import urllib.request
 
 API = "https://research.sparkey.ai/v1"
 README = pathlib.Path(__file__).resolve().parent.parent / "README.md"
-START = "<!-- figures:start -->"
-END = "<!-- figures:end -->"
+SERVICE = API.rsplit("/", 1)[0]
+PAGE = "https://sparkey.ai/sdlc-benchmark/"
+USAGE_FAMILIES = 10
 COHORT = "all"
 AUTHOR_CLASSES = [
     ("human", "Human"),
     ("ai_assisted", "AI-assisted (person, with an AI tool marker)"),
     ("agent", "Coding agent"),
+    ("bot", "Bot (dependency and automation accounts)"),
 ]
 
 
-def fetch(path):
+def fetch(path, base=API):
     request = urllib.request.Request(
-        f"{API}/{path}", headers={"User-Agent": "open-sdlc-benchmark-readme"}
+        f"{base}/{path}", headers={"User-Agent": "open-sdlc-benchmark-readme"}
     )
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
@@ -80,7 +84,7 @@ def build_table():
         f"{shares['sample']['repositories']:,} repositories, "
         f"{percent(shares['metrics']['ai_assisted_share'])} were AI-assisted and "
         f"{percent(shares['metrics']['agent_authored_share'])} were opened by a coding agent "
-        "(weighted shares).",
+        "(weighted shares). Bots are a class of their own and are left out of these shares.",
         "",
         "These figures describe the sampled public GitHub repositories, not all of open source "
         "and not private teams. Agent attribution relies on visible markers (an agent's own "
@@ -93,29 +97,105 @@ def build_table():
     return "\n".join(lines)
 
 
+def badge(label, message, colour, link):
+    """A static shields.io badge; label and message are escaped as shields.io expects."""
+    def part(text):
+        return urllib.parse.quote(str(text).replace("-", "--").replace("_", "__"), safe="")
+    return f"[![{label}: {message}](https://img.shields.io/badge/{part(label)}-{part(message)}-{colour})]({link})"
+
+
+def build_badges():
+    manifest = fetch("manifest.json")
+    shares = fetch(f"benchmark/cohorts/{COHORT}.json")["shares"]["whole_period"]["sample"]
+    usage = fetch("usage.json", SERVICE)
+    return " ".join([
+        badge("edition", manifest["edition"], "blue", f"{API}/manifest.json"),
+        badge("repositories", f"{shares['repositories']:,}", "blue", f"{API}/benchmark/repositories.json"),
+        badge("sampled pull requests", f"{shares['rows']:,}", "blue", PAGE),
+        badge(f"visitors, {usage['window_days']} days", f"{usage['totals']['visitors']:,}", "brightgreen",
+              f"{SERVICE}/usage.json"),
+        badge("MCP", "remote, no sign-in", "8A2BE2",
+              "https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark"),
+        badge("dataset", "Hugging Face", "yellow", "https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark"),
+        badge("data", "CC BY 4.0", "lightgrey", "LICENSE-DATA"),
+        badge("code", "MIT", "lightgrey", "LICENSE"),
+    ])
+
+
+def build_usage():
+    usage = fetch("usage.json", SERVICE)
+    totals = usage["totals"]
+    by_interface = totals["by_interface"]
+    families = [f for f in usage["families"] if f.get("visitors")][:USAGE_FAMILIES]
+    lines = [
+        f"In the {usage['window_days']} days to {usage['until']}, the service counted "
+        f"**{totals['visitors']:,} visitors** and **{totals['requests']:,} requests**: "
+        f"{by_interface.get('mcp', 0):,} over MCP, {by_interface.get('api', 0):,} to the JSON API, "
+        f"{by_interface.get('a2a', 0):,} over A2A and {by_interface.get('search', 0):,} searches. "
+        "The clients with the most visitors, as each names itself:",
+        "",
+        "| Client | Kind | Visitors | Requests |",
+        "|---|---|---:|---:|",
+    ]
+    for family in families:
+        label = str(family["label"]).replace("|", "/")
+        kind = str(family.get("kind", "")).replace("_", " ")
+        lines.append(f"| {label} | {kind} | {family['visitors']:,} | {family['requests']:,} |")
+    lines += [
+        "",
+        "A visitor is an anonymous id that changes every day, summed over the days of the window, so one "
+        "client returning on ten days counts ten times. Client names are self-reported by a user agent or an "
+        "MCP client name. Only aggregates are kept; the live report, with every client and a daily series, is "
+        f"[`usage.json`]({SERVICE}/usage.json).",
+    ]
+    return "\n".join(lines)
+
+
+def build_datasets():
+    lines = []
+    for dataset in fetch("benchmark/method.json")["datasets"]:
+        if not dataset.get("enabled"):
+            continue
+        credit = dataset.get("attribution") or f"{dataset['dataset_name']}, {dataset['licence']}"
+        detail = ", ".join(
+            part for part in (
+                f"[dataset]({dataset['url']})" if dataset.get("url") else "",
+                f"version {dataset['version']}" if dataset.get("version") else "",
+                f"revision `{dataset['revision']}`" if dataset.get("revision") else "",
+            ) if part
+        )
+        lines.append(f"- {credit}" + (f" ({detail})" if detail else ""))
+    return "\n".join(lines)
+
+
+SECTIONS = [("badges", build_badges), ("figures", build_table), ("usage", build_usage), ("datasets", build_datasets)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="only report whether README.md is current")
     args = parser.parse_args()
 
     text = README.read_text(encoding="utf-8")
-    if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
-        sys.exit(f"{README.name}: expected one {START} before one {END}")
-    try:
-        table = build_table()
-    except Exception as error:  # network, JSON or schema problem: leave the file alone
-        sys.exit(f"could not build the figures table: {error!r}")
-
-    head, rest = text.split(START, 1)
-    _, tail = rest.split(END, 1)
-    updated = f"{head}{START}\n{table}\n{END}{tail}"
+    updated = text
+    for name, build in SECTIONS:
+        start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+        if updated.count(start) != 1 or updated.count(end) != 1 or updated.index(start) > updated.index(end):
+            sys.exit(f"{README.name}: expected one {start} before one {end}")
+        try:
+            body = build()
+        except Exception as error:  # network, JSON or schema problem: leave the file alone
+            sys.exit(f"could not build the {name} section: {error!r}")
+        head, rest = updated.split(start, 1)
+        _, tail = rest.split(end, 1)
+        updated = f"{head}{start}\n{body}\n{end}{tail}"
     if updated == text:
         print("README.md is up to date")
         return
     if args.check:
-        sys.exit("README.md figures are out of date")
+        sys.exit("README.md is out of date")
     README.write_text(updated, encoding="utf-8")
-    print("README.md figures updated")
+    print("README.md updated")
 
 
 if __name__ == "__main__":

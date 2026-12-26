@@ -1,5 +1,9 @@
 # Open SDLC Benchmark
 
+<!-- badges:start -->
+[![edition: 2026-12-26](https://img.shields.io/badge/edition-2026--12--26-blue)](https://research.sparkey.ai/v1/manifest.json) [![repositories: 1,039](https://img.shields.io/badge/repositories-1%2C039-blue)](https://research.sparkey.ai/v1/benchmark/repositories.json) [![sampled pull requests: 518,764](https://img.shields.io/badge/sampled%20pull%20requests-518%2C764-blue)](https://sparkey.ai/sdlc-benchmark/) [![visitors, 30 days: 812](https://img.shields.io/badge/visitors%2C%2030%20days-812-brightgreen)](https://research.sparkey.ai/usage.json) [![MCP: remote, no sign-in](https://img.shields.io/badge/MCP-remote%2C%20no%20sign--in-8A2BE2)](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) [![dataset: Hugging Face](https://img.shields.io/badge/dataset-Hugging%20Face-yellow)](https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark) [![data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](LICENSE-DATA) [![code: MIT](https://img.shields.io/badge/code-MIT-lightgrey)](LICENSE)
+<!-- badges:end -->
+
 An open benchmark of software delivery and AI coding agent use, measured every day on sampled public GitHub repositories and public coding-agent session datasets. It reports pull-request cycle time, time to first review, merge rate, size, revert and changes-requested rates, split by who opened the pull request (a person, a person with an AI tool marker, a coding agent or a bot), plus agent and tool mix and session token usage.
 
 Figures: [sparkey.ai/sdlc-benchmark](https://sparkey.ai/sdlc-benchmark/) · API: [research.sparkey.ai](https://research.sparkey.ai/v1/manifest.json) · MCP: `https://research.sparkey.ai/mcp` · Dataset: [Hugging Face](https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark) · Licence: data CC BY 4.0, code MIT
@@ -7,18 +11,40 @@ Figures: [sparkey.ai/sdlc-benchmark](https://sparkey.ai/sdlc-benchmark/) · API:
 ## Headline figures
 
 <!-- figures:start -->
-Edition **2026-12-25** (generated 2026-12-25T08:27:05+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
+Edition **2026-12-26** (generated 2026-12-26T01:00:23+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
 
 | Pull requests by | Sampled PRs | Repositories | Merge rate | Median cycle time | Median time to first review | Median size (lines) |
 |---|---:|---:|---:|---:|---:|---:|
-| Human | 433,821 | 1,034 | 83.2% | 6.63 h | 5.71 h | 79 |
-| AI-assisted (person, with an AI tool marker) | 67,135 | 930 | 83.2% | 11.35 h | 16.97 h | 165 |
-| Coding agent | 17,168 | 778 | 69.8% | 2.40 h | 1.84 h | 78 |
+| Human | 434,163 | 1,034 | 83.2% | 6.60 h | 5.69 h | 79 |
+| AI-assisted (person, with an AI tool marker) | 67,419 | 931 | 83.2% | 11.25 h | 16.88 h | 164 |
+| Coding agent | 17,182 | 778 | 69.8% | 2.41 h | 1.85 h | 78 |
+| Bot (dependency and automation accounts) | 119,994 | 725 | 76.3% | 1.53 h | 5.48 h | 12 |
 
-Of 518,124 sampled non-bot pull requests in 1,039 repositories, 13.9% were AI-assisted and 3.1% were opened by a coding agent (weighted shares).
+Of 518,764 sampled non-bot pull requests in 1,039 repositories, 13.9% were AI-assisted and 3.1% were opened by a coding agent (weighted shares). Bots are a class of their own and are left out of these shares.
 
 These figures describe the sampled public GitHub repositories, not all of open source and not private teams. Agent attribution relies on visible markers (an agent's own account or branch convention, a co-author trailer or generated-with footer); AI use that leaves no trace is counted as human. Rates and medians are weighted; cycle time covers merged pull requests and time to first review covers reviewed ones, and each figure's own sample size is in [`cohorts/all.json`](https://research.sparkey.ai/v1/benchmark/cohorts/all.json).
 <!-- figures:end -->
+
+## Who uses it
+
+<!-- usage:start -->
+In the 30 days to 2026-12-26, the service counted **812 visitors** and **3,795 requests**: 2,946 over MCP, 697 to the JSON API, 25 over A2A and 15 searches. The clients with the most visitors, as each names itself:
+
+| Client | Kind | Visitors | Requests |
+|---|---|---:|---:|
+| Web browsers | browser | 92 | 324 |
+| Claude (on user request) | assistant | 56 | 85 |
+| MCP clients with no recorded name | mcp client | 43 | 88 |
+| beyond-probe | mcp client | 18 | 18 |
+| Claude Code | agent framework | 16 | 171 |
+| Googlebot | crawler | 16 | 26 |
+| Meta AI crawler | crawler | 16 | 16 |
+| Python scripts | script | 14 | 89 |
+| curl | script | 13 | 91 |
+| Bots and crawlers with no recorded name | crawler | 12 | 34 |
+
+A visitor is an anonymous id that changes every day, summed over the days of the window, so one client returning on ten days counts ten times. Client names are self-reported by a user agent or an MCP client name. Only aggregates are kept; the live report, with every client and a daily series, is [`usage.json`](https://research.sparkey.ai/usage.json).
+<!-- usage:end -->
 
 ## Use it
 
@@ -32,8 +58,8 @@ curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_a
 
 ```json
 {
-  "edition": "2026-12-25",
-  "generated_at": "2026-12-25T08:27:05+00:00",
+  "edition": "2026-12-26",
+  "generated_at": "2026-12-26T01:00:23+00:00",
   "files": 11
 }
 ```
@@ -102,11 +128,11 @@ for r in cycle:
 ```
 
 ```text
-human 6.63 341175
-ai_assisted 11.35 52466
-agent 2.4 11818
-bot 1.54 84503
-any 5.26 489962
+human 6.6 341315
+ai_assisted 11.25 52675
+agent 2.41 11837
+bot 1.53 84535
+any 5.24 490362
 ```
 
 Other tables: `repositories`, `repository_months`, `agent_mix`, `session_metrics`.
@@ -134,10 +160,10 @@ print(f"Source: Sparkey AI SDLC Benchmark, edition {edition}, cohort all, CC BY 
 ```
 
 ```text
-      human: median   6.63 h (p25 0.69, p75 51.71), 341,175 merged PRs in 1,031 repos
-ai_assisted: median  11.35 h (p25 0.86, p75 71.42), 52,466 merged PRs in 875 repos
-      agent: median   2.40 h (p25 0.48, p75 25.44), 11,818 merged PRs in 578 repos
-Source: Sparkey AI SDLC Benchmark, edition 2026-12-25, cohort all, CC BY 4.0
+      human: median   6.60 h (p25 0.69, p75 51.5), 341,315 merged PRs in 1,031 repos
+ai_assisted: median  11.25 h (p25 0.86, p75 71.04), 52,675 merged PRs in 876 repos
+      agent: median   2.41 h (p25 0.48, p75 25.44), 11,837 merged PRs in 579 repos
+Source: Sparkey AI SDLC Benchmark, edition 2026-12-26, cohort all, CC BY 4.0
 ```
 
 [`examples/walkthrough.md`](examples/walkthrough.md) answers three more questions with `curl` and `jq`, one of them over MCP.
@@ -155,7 +181,7 @@ Link the file you read, so the figure can be traced. [`CITATION.cff`](CITATION.c
 - **Sample.** Repositories are drawn into cohorts (up to 500 each for `agent_pr` and `cloud_agent`, 300 for `trending`); `all` pools them. Pull requests are sampled per repository and month, from 2025-01-01 on. Cohort definitions and current sizes are in the method file.
 - **Weighting.** Within a cohort each pull request is weighted by the inverse of its within-month sampling probability and its repository's selection probability; `all` uses the within-month weight only and is not an estimate of any population. Medians and other quantiles are weighted lower quantiles.
 - **Withholding.** A figure is published only when its own denominator has at least 30 pull requests from at least 5 repositories; otherwise it is `null`. Small agent and tool labels are folded into `other`.
-- **Attribution.** A pull request counts as agent-authored when it was opened by a coding agent's account, or on an agent's branch convention with that agent's marker; as AI-assisted when a person opened it with an AI tool marker such as a co-author trailer. Bots are their own class and are left out of the shares.
+- **Attribution.** A pull request counts as agent-authored when it was opened by a coding agent's account, or on an agent's branch convention with that agent's marker; as AI-assisted when a person opened it with an AI tool marker such as a co-author trailer. Bots (dependency updaters and other automation accounts) are their own class, with their own row in every table, and are left out of the shares.
 
 Full method: [`method.json`](https://research.sparkey.ai/v1/benchmark/method.json) and [`metrics.json`](https://research.sparkey.ai/v1/benchmark/metrics.json), or the [benchmark page](https://sparkey.ai/sdlc-benchmark/).
 
@@ -168,8 +194,11 @@ Full method: [`method.json`](https://research.sparkey.ai/v1/benchmark/method.jso
 
 The current edition uses these public datasets, as listed in [`method.json`](https://research.sparkey.ai/v1/benchmark/method.json), which stays the authoritative list:
 
+<!-- datasets:start -->
 - AgentLogs dataset by RISEN Lab, licensed under CC BY 4.0. https://creativecommons.org/licenses/by/4.0/ ([dataset](https://huggingface.co/datasets/risenlab/agentlogs), version 1.0-20261008, revision `25549ec57745fdf174620c1e75d7fd02d9c4dc22`)
 - AIDev (AIDev-pop, repositories with more than 100 stars), Creative Commons Attribution 4.0 International (CC BY 4.0) ([dataset](https://huggingface.co/datasets/hao-li/AIDev), version v5, revision `b37f9fd1613cfec55886105bb76721918d015dc7`)
+- SWE-chat dataset by Joachim Baumann, Vishakh Padmakumar, Xiang Li, John Yang, Diyi Yang and Sanmi Koyejo (SALT-NLP), "SWE-chat: Real-World AI Coding Sessions in the Wild", COLM 2026, arXiv:2604.20779, licensed under ODC-By. https://opendatacommons.org/licenses/by/1-0/ ([dataset](https://huggingface.co/datasets/SALT-NLP/SWE-chat), version v2, revision `202b071f18e03c79df5a7287565ce2ebc5ee7756`)
+<!-- datasets:end -->
 
 Pull-request figures also come from public GitHub repositories, each listed with its URL in [`repositories.json`](https://research.sparkey.ai/v1/benchmark/repositories.json).
 
@@ -179,6 +208,6 @@ Open an [issue](https://github.com/Sparkey-AI/open-sdlc-benchmark/issues/new/cho
 
 ## Keeping this README current
 
-[`scripts/update_readme.py`](scripts/update_readme.py) rebuilds the headline table from the API.
+[`scripts/update_readme.py`](scripts/update_readme.py) rebuilds the badges, the headline table, the usage figures and the source dataset list from the API.
 
 Sparkey AI builds and maintains the benchmark.
