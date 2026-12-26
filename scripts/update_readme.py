@@ -104,16 +104,25 @@ def badge(label, message, colour, link):
     return f"[![{label}: {message}](https://img.shields.io/badge/{part(label)}-{part(message)}-{colour})]({link})"
 
 
+def live_badge(label, path, query, colour, link, base=API):
+    """A shields.io badge that reads its value from the service whenever it is rendered, so it never ages."""
+    quote = lambda text: urllib.parse.quote(text, safe="")
+    image = (f"https://img.shields.io/badge/dynamic/json?url={quote(f'{base}/{path}')}"
+             f"&query={quote(query)}&label={quote(label)}&color={colour}")
+    return f"[![{label}]({image})]({link})"
+
+
 def build_badges():
-    manifest = fetch("manifest.json")
-    shares = fetch(f"benchmark/cohorts/{COHORT}.json")["shares"]["whole_period"]["sample"]
-    usage = fetch("usage.json", SERVICE)
+    sample = "$.shares.whole_period.sample"
     return " ".join([
-        badge("edition", manifest["edition"], "blue", f"{API}/manifest.json"),
-        badge("repositories", f"{shares['repositories']:,}", "blue", f"{API}/benchmark/repositories.json"),
-        badge("sampled pull requests", f"{shares['rows']:,}", "blue", PAGE),
-        badge(f"visitors, {usage['window_days']} days", f"{usage['totals']['visitors']:,}", "brightgreen",
-              f"{SERVICE}/usage.json"),
+        live_badge("edition", "manifest.json", "$.edition", "blue", f"{API}/manifest.json"),
+        live_badge("repositories", f"benchmark/cohorts/{COHORT}.json", f"{sample}.repositories", "blue",
+                   f"{API}/benchmark/repositories.json"),
+        live_badge("sampled pull requests", f"benchmark/cohorts/{COHORT}.json", f"{sample}.rows", "blue", PAGE),
+        live_badge("visitors, 30 days", "usage.json", "$.totals.visitors", "brightgreen",
+                   f"{SERVICE}/usage.json", SERVICE),
+        live_badge("requests, 30 days", "usage.json", "$.totals.requests", "brightgreen",
+                   f"{SERVICE}/usage.json", SERVICE),
         badge("MCP", "remote, no sign-in", "8A2BE2",
               "https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark"),
         badge("dataset", "Hugging Face", "yellow", "https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark"),
