@@ -10,6 +10,7 @@ GET {{api}}/v1/manifest.json
 ### Same file, revalidated: 304 when unchanged (paste the ETag from the previous response)
 GET {{api}}/v1/manifest.json
 If-None-Match: W/"<etag from the previous response>"
+# <!-- requests-files:start -->
 
 ### Metric definitions
 GET {{api}}/v1/benchmark/metrics.json
@@ -43,6 +44,7 @@ GET {{api}}/v1/benchmark/repositories.json
 
 ### Monthly series per repository (about 4 MB)
 GET {{api}}/v1/benchmark/repository_months.json
+# <!-- requests-files:end -->
 
 ### Keyword search over the website and the benchmark definitions (Markdown)
 GET {{api}}/.well-known/search?q=review%20latency

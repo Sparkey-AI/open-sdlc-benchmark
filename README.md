@@ -56,6 +56,7 @@ Static JSON files, no key. The [manifest](https://research.sparkey.ai/v1/manifes
 curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_at, files: (.files | length)}'
 ```
 
+<!-- manifest-example:start -->
 ```json
 {
   "edition": "2026-12-26",
@@ -63,12 +64,13 @@ curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_a
   "files": 11
 }
 ```
+<!-- manifest-example:end -->
 
 [`examples/requests.http`](examples/requests.http) has a request for every operation in the OpenAPI description.
 
 ### 2. Add the MCP server to your assistant
 
-A read-only remote server on streamable HTTP with no sign-in, listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) as `ai.sparkey/research-benchmark`. It has eight tools; start with `get_benchmark_overview`.
+A read-only remote server on streamable HTTP with no sign-in, listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) as `ai.sparkey/research-benchmark`. It has <!-- mcp-tool-count:start -->eight<!-- mcp-tool-count:end --> tools; start with `get_benchmark_overview`.
 
 Claude Code ([docs](https://code.claude.com/docs/en/mcp)):
 
@@ -127,6 +129,7 @@ for r in cycle:
     print(r["author_class"], r["value"], r["sample_rows"])
 ```
 
+<!-- dataset-example-output:start -->
 ```text
 human 6.6 341315
 ai_assisted 11.25 52675
@@ -134,8 +137,9 @@ agent 2.41 11837
 bot 1.53 84535
 any 5.24 490362
 ```
+<!-- dataset-example-output:end -->
 
-Other tables: `repositories`, `repository_months`, `agent_mix`, `session_metrics`.
+Other tables: <!-- dataset-other-tables:start -->`repositories`, `repository_months`, `agent_mix`, `session_metrics`<!-- dataset-other-tables:end -->.
 
 ### 4. Answer a question in Python
 
@@ -158,12 +162,14 @@ for row in cohort["whole_period"]:
 print("Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0")
 ```
 
+<!-- answer-question-output:start -->
 ```text
       human: median   6.60 h (p25 0.69, p75 51.5), 341,315 merged PRs in 1,031 repos
 ai_assisted: median  11.25 h (p25 0.86, p75 71.04), 52,675 merged PRs in 876 repos
       agent: median   2.41 h (p25 0.48, p75 25.44), 11,837 merged PRs in 579 repos
 Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0
 ```
+<!-- answer-question-output:end -->
 
 [`examples/walkthrough.md`](examples/walkthrough.md) answers three more questions with `curl` and `jq`, one of them over MCP.
 
@@ -177,16 +183,16 @@ Link the file you read, so the figure can be traced. [`CITATION.cff`](CITATION.c
 
 ## Method in brief
 
-- **Sample.** Repositories are drawn into cohorts (up to 500 each for `agent_pr` and `cloud_agent`, 300 for `trending`); `all` pools them. Pull requests are sampled per repository and month, from 2025-01-01 on. Cohort definitions and current sizes are in the method file.
+- **Sample.** Repositories are drawn into cohorts (<!-- cohort-limits:start -->up to 500 each for `agent_pr` and `cloud_agent`, 300 for `trending`<!-- cohort-limits:end -->); `all` pools them. Pull requests are sampled per repository and month, from <!-- date-floor:start -->2025-01-01<!-- date-floor:end --> on. Cohort definitions and current sizes are in the method file.
 - **Weighting.** Within a cohort each pull request is weighted by the inverse of its within-month sampling probability and its repository's selection probability; `all` uses the within-month weight only and is not an estimate of any population. Medians and other quantiles are weighted lower quantiles.
-- **Withholding.** A figure is published only when its own denominator has at least 30 pull requests from at least 5 repositories; otherwise it is `null`. Small agent and tool labels are folded into `other`.
+- **Withholding.** A figure is published only when its own denominator has at least <!-- min-cell-rows:start -->30<!-- min-cell-rows:end --> pull requests from at least <!-- min-cell-repos:start -->5<!-- min-cell-repos:end --> repositories; otherwise it is `null`. Small agent and tool labels are folded into `other`.
 - **Attribution.** A pull request counts as agent-authored when it was opened by a coding agent's account, or on an agent's branch convention with that agent's marker; as AI-assisted when a person opened it with an AI tool marker such as a co-author trailer. Bots (dependency updaters and other automation accounts) are their own class, with their own row in every table, and are left out of the shares.
 
 Full method: [`method.json`](https://research.sparkey.ai/v1/benchmark/method.json) and [`metrics.json`](https://research.sparkey.ai/v1/benchmark/metrics.json), or the [benchmark page](https://sparkey.ai/sdlc-benchmark/).
 
 ## Licence
 
-- Data (the API, the Hugging Face dataset and the figures quoted here): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), see [`LICENSE-DATA`](LICENSE-DATA). Attribution: "Sparkey AI, open-source SDLC and AI usage benchmark, https://sparkey.ai/sdlc-benchmark/ and https://research.sparkey.ai, licensed CC BY 4.0."
+- Data (the API, the Hugging Face dataset and the figures quoted here): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), see [`LICENSE-DATA`](LICENSE-DATA). Attribution: "<!-- data-attribution:start -->Sparkey AI, open-source SDLC and AI usage benchmark, https://sparkey.ai/sdlc-benchmark/ and https://research.sparkey.ai, licensed CC BY 4.0.<!-- data-attribution:end -->"
 - Code in this repository (scripts, examples, manifests, the skill): MIT, see [`LICENSE`](LICENSE).
 
 ## Source datasets
@@ -207,6 +213,6 @@ Open an [issue](https://github.com/Sparkey-AI/open-sdlc-benchmark/issues/new/cho
 
 ## Keeping this README current
 
-[`scripts/update_readme.py`](scripts/update_readme.py) rebuilds the headline table, the usage figures and the source dataset list from the API. The number badges at the top read the API each time they are shown, so they stay current on their own.
+The number badges at the top read the service each time they are shown. The parts of this repository that quote the benchmark or the service (between `<!-- NAME:start -->` and `<!-- NAME:end -->` markers, and `server.json`) are rebuilt every night from the published edition; the job opens a pull request with the changes. [`scripts/update_readme.py`](scripts/update_readme.py) rebuilds the README's headline table, usage figures and dataset list from the API by hand.
 
 Sparkey AI builds and maintains the benchmark.
