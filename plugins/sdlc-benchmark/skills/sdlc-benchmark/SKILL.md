@@ -31,7 +31,7 @@ Sparkey AI publishes an open benchmark of software delivery metrics and AI codin
 
 ## How to cite
 
-Cite as: Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, edition <edition date from manifest.json>, cohort <cohort>. https://sparkey.ai/sdlc-benchmark/. Dataset: https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark. Licence: CC BY 4.0. Link the specific file you read. The figures are derived from public repositories and from public datasets with their own licences; keep their attribution as described in `method.json`.
+Cite as: Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, cohort <cohort>. https://sparkey.ai/sdlc-benchmark/. Licence: CC BY 4.0. Link the specific file you read. The figures are derived from public repositories and from public datasets with their own licences; keep their attribution as described in `method.json`.
 
 ## Limits to state
 
