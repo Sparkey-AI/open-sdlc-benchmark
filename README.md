@@ -1,7 +1,7 @@
 # Open SDLC Benchmark
 
 <!-- badges:start -->
-[![edition: 2026-12-26](https://img.shields.io/badge/edition-2026--12--26-blue)](https://research.sparkey.ai/v1/manifest.json) [![repositories: 1,039](https://img.shields.io/badge/repositories-1%2C039-blue)](https://research.sparkey.ai/v1/benchmark/repositories.json) [![sampled pull requests: 518,764](https://img.shields.io/badge/sampled%20pull%20requests-518%2C764-blue)](https://sparkey.ai/sdlc-benchmark/) [![visitors, 30 days: 812](https://img.shields.io/badge/visitors%2C%2030%20days-812-brightgreen)](https://research.sparkey.ai/usage.json) [![MCP: remote, no sign-in](https://img.shields.io/badge/MCP-remote%2C%20no%20sign--in-8A2BE2)](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) [![dataset: Hugging Face](https://img.shields.io/badge/dataset-Hugging%20Face-yellow)](https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark) [![data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](LICENSE-DATA) [![code: MIT](https://img.shields.io/badge/code-MIT-lightgrey)](LICENSE)
+[![edition](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fmanifest.json&query=%24.edition&label=edition&color=blue)](https://research.sparkey.ai/v1/manifest.json) [![repositories](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fbenchmark%2Fcohorts%2Fall.json&query=%24.shares.whole_period.sample.repositories&label=repositories&color=blue)](https://research.sparkey.ai/v1/benchmark/repositories.json) [![sampled pull requests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fbenchmark%2Fcohorts%2Fall.json&query=%24.shares.whole_period.sample.rows&label=sampled%20pull%20requests&color=blue)](https://sparkey.ai/sdlc-benchmark/) [![visitors, 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fusage.json&query=%24.totals.visitors&label=visitors%2C%2030%20days&color=brightgreen)](https://research.sparkey.ai/usage.json) [![requests, 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fusage.json&query=%24.totals.requests&label=requests%2C%2030%20days&color=brightgreen)](https://research.sparkey.ai/usage.json) [![MCP: remote, no sign-in](https://img.shields.io/badge/MCP-remote%2C%20no%20sign--in-8A2BE2)](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) [![dataset: Hugging Face](https://img.shields.io/badge/dataset-Hugging%20Face-yellow)](https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark) [![data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](LICENSE-DATA) [![code: MIT](https://img.shields.io/badge/code-MIT-lightgrey)](LICENSE)
 <!-- badges:end -->
 
 An open benchmark of software delivery and AI coding agent use, measured every day on sampled public GitHub repositories and public coding-agent session datasets. It reports pull-request cycle time, time to first review, merge rate, size, revert and changes-requested rates, split by who opened the pull request (a person, a person with an AI tool marker, a coding agent or a bot), plus agent and tool mix and session token usage.
@@ -28,7 +28,7 @@ These figures describe the sampled public GitHub repositories, not all of open s
 ## Who uses it
 
 <!-- usage:start -->
-In the 30 days to 2026-12-26, the service counted **812 visitors** and **3,795 requests**: 2,946 over MCP, 697 to the JSON API, 25 over A2A and 15 searches. The clients with the most visitors, as each names itself:
+In the 30 days to 2026-12-26, the service counted **814 visitors** and **3,805 requests**: 2,949 over MCP, 703 to the JSON API, 25 over A2A and 15 searches. The clients with the most visitors, as each names itself:
 
 | Client | Kind | Visitors | Requests |
 |---|---|---:|---:|
@@ -39,8 +39,8 @@ In the 30 days to 2026-12-26, the service counted **812 visitors** and **3,795 r
 | Claude Code | agent framework | 16 | 171 |
 | Googlebot | crawler | 16 | 26 |
 | Meta AI crawler | crawler | 16 | 16 |
+| curl | script | 14 | 96 |
 | Python scripts | script | 14 | 89 |
-| curl | script | 13 | 91 |
 | Bots and crawlers with no recorded name | crawler | 12 | 34 |
 
 A visitor is an anonymous id that changes every day, summed over the days of the window, so one client returning on ten days counts ten times. Client names are self-reported by a user agent or an MCP client name. Only aggregates are kept; the live report, with every client and a daily series, is [`usage.json`](https://research.sparkey.ai/usage.json).
@@ -208,6 +208,6 @@ Open an [issue](https://github.com/Sparkey-AI/open-sdlc-benchmark/issues/new/cho
 
 ## Keeping this README current
 
-[`scripts/update_readme.py`](scripts/update_readme.py) rebuilds the badges, the headline table, the usage figures and the source dataset list from the API.
+[`scripts/update_readme.py`](scripts/update_readme.py) rebuilds the headline table, the usage figures and the source dataset list from the API. The number badges at the top read the API each time they are shown, so they stay current on their own.
 
 Sparkey AI builds and maintains the benchmark.
