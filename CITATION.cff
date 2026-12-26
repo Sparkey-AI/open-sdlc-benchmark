@@ -1,7 +1,6 @@
 cff-version: 1.2.0
 message: >-
-  If you use these figures, cite the benchmark with the edition date from
-  https://research.sparkey.ai/v1/manifest.json and the cohort you used.
+  If you use these figures, cite the benchmark and the cohort you used.
 type: dataset
 title: "SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark"
 abstract: >-
@@ -14,7 +13,6 @@ authors:
   - name: Sparkey AI
     website: "https://sparkey.ai"
 url: "https://sparkey.ai/sdlc-benchmark/"
-repository: "https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark"
 repository-code: "https://github.com/Sparkey-AI/open-sdlc-benchmark"
 repository-artifact: "https://research.sparkey.ai/v1/manifest.json"
 license: CC-BY-4.0

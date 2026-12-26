@@ -148,7 +148,6 @@ import json, urllib.request
 API = "https://research.sparkey.ai/v1"
 get = lambda path: json.load(urllib.request.urlopen(f"{API}/{path}", timeout=60))
 
-edition = get("manifest.json")["edition"]
 cohort = get("benchmark/cohorts/all.json")
 for row in cohort["whole_period"]:
     if row["author_class"] in ("human", "ai_assisted", "agent"):
@@ -156,14 +155,14 @@ for row in cohort["whole_period"]:
         merged = row["metric_samples"]["cycle_time_hours"]
         print(f"{row['author_class']:>11}: median {cycle['p50']:6.2f} h (p25 {cycle['p25']}, p75 {cycle['p75']}), "
               f"{merged['rows']:,} merged PRs in {merged['repositories']:,} repos")
-print(f"Source: Sparkey AI SDLC Benchmark, edition {edition}, cohort all, CC BY 4.0")
+print("Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0")
 ```
 
 ```text
       human: median   6.60 h (p25 0.69, p75 51.5), 341,315 merged PRs in 1,031 repos
 ai_assisted: median  11.25 h (p25 0.86, p75 71.04), 52,675 merged PRs in 876 repos
       agent: median   2.41 h (p25 0.48, p75 25.44), 11,837 merged PRs in 579 repos
-Source: Sparkey AI SDLC Benchmark, edition 2026-12-26, cohort all, CC BY 4.0
+Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0
 ```
 
 [`examples/walkthrough.md`](examples/walkthrough.md) answers three more questions with `curl` and `jq`, one of them over MCP.
@@ -171,7 +170,7 @@ Source: Sparkey AI SDLC Benchmark, edition 2026-12-26, cohort all, CC BY 4.0
 ### 5. Cite it
 
 ```text
-Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, edition <edition date from manifest.json>, cohort <cohort>. https://sparkey.ai/sdlc-benchmark/. Dataset: https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark. Licence: CC BY 4.0.
+Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, cohort <cohort>. https://sparkey.ai/sdlc-benchmark/. Licence: CC BY 4.0.
 ```
 
 Link the file you read, so the figure can be traced. [`CITATION.cff`](CITATION.cff) holds the same reference for citation tools.
