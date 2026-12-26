@@ -11,4 +11,4 @@ for row in cohort["whole_period"]:
         merged = row["metric_samples"]["cycle_time_hours"]
         print(f"{row['author_class']:>11}: median {cycle['p50']:6.2f} h (p25 {cycle['p25']}, p75 {cycle['p75']}), "
               f"{merged['rows']:,} merged PRs in {merged['repositories']:,} repos")
-print("Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0")
+print("Source: Sparkey AI SDLC Benchmark, CC BY 4.0")

@@ -9,7 +9,7 @@
     "Use metric ids and definitions from metrics.json; do not substitute a similar-sounding metric.",
     "Give the figure's own sample size from metric_samples, and treat a null figure as withheld, not zero.",
     "Present figures as describing the sampled public repositories, not all software teams.",
-    "To compare a user's own repository, run python3 -E skills/sdlc-benchmark/scripts/compare_repository.py --plan, show the plan and ask before running it. It reads pull requests with the user's gh, and the assistant sees the report.",
+    "To compare a user's repositories, run python3 -E skills/sdlc-benchmark/scripts/compare_repository.py --plan (--discover FOLDER finds clones), show the plan and ask first. It uses the user's gh for pull requests, and you will see the report.",
     "Credit Sparkey AI under CC BY 4.0 and keep the source dataset attributions listed in method.json."
   ]
 }

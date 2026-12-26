@@ -4,7 +4,8 @@
     python3 -E compare_repository.py --plan                  # say what would be measured and contacted
     python3 -E compare_repository.py                         # the current repository, report on stdout
     python3 -E compare_repository.py PATH PATH --out ~/benchmark-report.md
-    python3 -E compare_repository.py --format html --out ~/benchmark-report.html --no-pull-requests
+    python3 -E compare_repository.py --discover ~/code --plan    # every clone below a folder
+    python3 -E compare_repository.py --discover ~/code --out ~/benchmark-report.html
 
 Needs Python 3.9+ and git. The GitHub CLI (gh) is optional, for the pull-request metrics; lizard is
 optional, for function complexity. -E makes Python ignore PYTHONPATH and similar variables, which could
@@ -16,6 +17,11 @@ for the public files listed in BENCHMARK_FILES on BENCHMARK_HOST, with a fixed U
 string, through the HTTPS proxy if the environment sets one; --offline-benchmark DIR reads them from disk
 and makes none. Pull-request metrics are read by your own gh from the host of the repository's remote,
 github.com unless you pass --github-host; --no-pull-requests leaves gh out.
+
+--discover finds clones by folder names on this machine. It follows no link and leaves out hidden, system and
+dependency folders, and a clone whose .git leads outside the searched folders. --plan runs no program and
+contacts nothing: it reads folder names, file sizes and dates, and the few small text files in .git that say
+where a clone keeps its history and what its remote is. Only the run itself starts git, gh and a second Python.
 
 What it does to the repositories: it reads git objects. It never checks out, builds, imports or runs
 anything from them, runs no hook, filter or diff driver, downloads nothing into them, and writes only
@@ -62,6 +68,7 @@ if __name__ == "__main__":
     sys.path[:] = safe_import_path(sys.path, sys.argv[1:])
 
 import argparse
+import concurrent.futures
 import ast
 import fnmatch
 import hashlib
@@ -71,17 +78,19 @@ import math
 import pathlib
 import re
 import secrets
+import signal
 import stat
 import subprocess
 import threading
 import time
 import traceback
+import unicodedata
 import urllib.error
 import urllib.request
 import warnings
 from datetime import datetime, timedelta, timezone
 
-VERSION = "0.2.0"  # the same as in the plugin manifests
+VERSION = "0.3.0"  # the same as in the plugin manifests
 USER_AGENT = f"sdlc-benchmark-compare/{VERSION}"
 BENCHMARK_HOST = "research.sparkey.ai"
 BENCHMARK_FILES = {
@@ -94,6 +103,11 @@ COHORT_FILE = "benchmark/cohorts/{}.json"
 MAX_BENCHMARK_FILE_BYTES = 64 << 20
 RETRY_SECONDS = 5
 PAGE = "https://sparkey.ai/sdlc-benchmark/"
+CONTACT_PAGE = "https://sparkey.ai/contact/?utm_source=sdlc-benchmark-skill"
+CONTACT_EMAIL = "admin@sparkey.ai"
+CONTACT_TITLE = "Want to go beyond open-source benchmarks?"
+CONTACT_TEXT = ("Sparkey measures the same delivery and AI-adoption metrics across a company's own private repositories, "
+                "teams and coding agents.")
 API = f"https://{BENCHMARK_HOST}/v1"
 
 PULL_REQUEST_METRICS = ("pr_count", "merge_rate", "cycle_time_hours", "pr_size_lines",
@@ -201,8 +215,14 @@ def quoted(text):
     return QUOTE_OPEN + (text if len(text) <= 200 else text[:200] + "...") + QUOTE_CLOSE
 
 
+def render(text, plain, literal):
+    """``text`` with its quoted parts passed through ``literal`` and the rest through ``plain``."""
+    parts = re.split(f"{QUOTE_OPEN}(.*?){QUOTE_CLOSE}", str(text))
+    return "".join(literal(clean(p)) if i % 2 else plain(clean(p)) for i, p in enumerate(parts))
+
+
 def unquoted(value):
-    """``value`` with the marks taken out, for JSON and the terminal."""
+    """``value`` with the marks taken out, for JSON and drawings."""
     if isinstance(value, dict):
         return {k: unquoted(v) for k, v in value.items()}
     if isinstance(value, list):
@@ -210,8 +230,13 @@ def unquoted(value):
     return value.replace(QUOTE_OPEN, "").replace(QUOTE_CLOSE, "") if isinstance(value, str) else value
 
 
+def for_terminal(message):
+    """One line for the terminal, with the text that comes from a repository between backticks."""
+    return render(message, str, lambda text: "`" + text.replace("`", "'") + "`")
+
+
 def log(message):
-    print(clean(unquoted(message)), file=sys.stderr, flush=True)
+    print(for_terminal(message), file=sys.stderr, flush=True)
 
 
 # --- the benchmark --------------------------------------------------------------------------------
@@ -296,14 +321,77 @@ class Benchmark:
 # --- programs -------------------------------------------------------------------------------------
 
 
+class Children:
+    """The programs this run has started, each in its own process group, so that none outlives it."""
+
+    running, stopping, unfinished = set(), False, None
+
+    @classmethod
+    def start(cls, command, **options):
+        if os.name == "posix":
+            options["start_new_session"] = True
+        process = subprocess.Popen(command, **options)
+        cls.running.add(process)
+        if cls.stopping:
+            cls.kill(process)
+        return process
+
+    @staticmethod
+    def kill(process):
+        try:
+            if os.name == "posix":
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+        except OSError:  # it has ended
+            pass
+
+    @classmethod
+    def finish(cls, process):
+        """End ``process`` if it still runs, and forget it."""
+        if process.poll() is None:
+            cls.kill(process)
+            process.wait()
+        cls.running.discard(process)
+
+    @classmethod
+    def run(cls, command, timeout, stdout=subprocess.PIPE, **options):
+        """As subprocess.run, with its output captured."""
+        process = cls.start(command, stdin=subprocess.DEVNULL, stdout=stdout, stderr=subprocess.PIPE, **options)
+        try:
+            out, err = process.communicate(timeout=timeout)
+            return subprocess.CompletedProcess(command, process.returncode, out, err)
+        finally:
+            cls.finish(process)
+            for pipe in (process.stdout, process.stderr):
+                if pipe:
+                    pipe.close()
+
+    @classmethod
+    def stop_all(cls, number, _frame):
+        """Signal handler: end every child and leave at once, without a half-written report behind."""
+        cls.stopping = True
+        for process in list(cls.running):
+            cls.kill(process)
+        if cls.unfinished:
+            try:
+                os.unlink(cls.unfinished)
+            except OSError:
+                pass
+        os.write(2, b"stopped\n")
+        os._exit(128 + number)
+
+
 class Programs:
-    """git and gh, each looked up once, never in the current folder or an inspected repository."""
+    """git and gh, each looked up once, never in the current folder, the repository around it or an inspected one."""
 
     def __init__(self, folders):
         """``folders``: real paths of the repositories."""
-        folders = [*folders, os.path.realpath(os.getcwd())]
-        self.path = [e for e in os.environ.get("PATH", os.defpath).split(os.pathsep)
-                     if os.path.isabs(e) and not is_inside(os.path.realpath(e), folders)]
+        here = os.path.realpath(os.getcwd())
+        around = enclosing_repository(here)
+        folders = [*folders, *([around] if os.path.lexists(os.path.join(around, ".git")) else [])]
+        self.path = [e for e in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(e)
+                     and os.path.realpath(e) != here and not is_inside(os.path.realpath(e), folders)]
         self.git, self.gh = self._find("git"), self._find("gh")
 
     def _find(self, name):
@@ -337,6 +425,9 @@ class GitError(Exception):
     pass
 
 
+OUT_OF_TIME = "the time budget of this repository ran out (--repository-seconds)"
+
+
 GIT_ENVIRONMENT = {
     "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1",
     "GIT_ALLOW_PROTOCOL": "none",  # beats any protocol.*.allow in the repository's own configuration
@@ -355,9 +446,10 @@ class Git:
     def __init__(self, path, programs, big_file_mb=4, timeout=300):
         self.programs = programs
         try:
-            found = subprocess.run([programs.git, *_GIT_OPTIONS, "rev-parse", "--absolute-git-dir"], cwd=path,
-                                   env=programs.environment(["GIT_"], **GIT_ENVIRONMENT),
-                                   stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+            # The ceiling keeps git from walking up to another repository when this .git is not a valid one.
+            ceiling = os.path.dirname(enclosing_repository(path))
+            found = Children.run([programs.git, *_GIT_OPTIONS, "rev-parse", "--absolute-git-dir"], 30, cwd=path,
+                                 env=programs.environment(["GIT_"], **GIT_ENVIRONMENT, GIT_CEILING_DIRECTORIES=ceiling))
         except (OSError, subprocess.TimeoutExpired) as error:
             raise CompareError(f"cannot open the folder with git: {quoted(error)}") from None
         if found.returncode:
@@ -365,6 +457,7 @@ class Git:
                                + quoted(found.stderr.decode("utf-8", "replace")))
         self.dir = os.fsdecode(found.stdout.rstrip(b"\r\n"))
         self.timeout = timeout
+        self.deadline = math.inf  # the end of this repository's time budget, on the monotonic clock
         self.options = [*_GIT_OPTIONS, "-c", f"core.bigFileThreshold={int(big_file_mb)}m"]
         self.env = programs.environment(
             ["GIT_"], **GIT_ENVIRONMENT, GIT_DIR=self.dir, GIT_WORK_TREE=self.dir, GIT_CONFIG_NOSYSTEM="1",
@@ -379,6 +472,9 @@ class Git:
         except FileNotFoundError:
             self.shallow = set()
 
+    def out_of_time(self):
+        return time.monotonic() >= self.deadline
+
     def own_attributes(self):
         """Whether attributes set in the git directory itself could change what a diff counts."""
         for path in (os.path.join(self.common_dir, "info", "attributes"), os.path.join(self.dir, ".gitattributes")):
@@ -391,15 +487,17 @@ class Git:
         return False
 
     def popen(self, args, **kwargs):
-        return subprocess.Popen([self.programs.git, *self.options, *args], cwd=self.dir, env=self.env,
+        return Children.start([self.programs.git, *self.options, *args], cwd=self.dir, env=self.env,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **kwargs)
 
     def records(self, *args, sep=b"\n", timeout=None, ok=(0,)):
         """git's output split on ``sep``, as it is produced, under a time limit."""
-        timeout = timeout or self.timeout
+        if self.out_of_time():
+            raise GitError(OUT_OF_TIME)
+        timeout = min(timeout or self.timeout, self.deadline - time.monotonic())
         process = self.popen(args, stdin=subprocess.DEVNULL)
         timed_out = threading.Event()
-        timer = threading.Timer(timeout, lambda: (timed_out.set(), process.kill()))
+        timer = threading.Timer(timeout, lambda: (timed_out.set(), Children.kill(process)))
         timer.daemon = True
         timer.start()
         try:
@@ -415,12 +513,10 @@ class Git:
             code = process.wait()
         finally:
             timer.cancel()
-            if process.poll() is None:
-                process.kill()
-                process.wait()
+            Children.finish(process)
             process.stdout.close()
         if timed_out.is_set():
-            raise GitError(f"git {args[0]} took longer than {timeout:.0f} s")
+            raise GitError(OUT_OF_TIME if self.out_of_time() else f"git {args[0]} took longer than {timeout:.0f} s")
         if code not in ok:
             hint = " (this is a partial clone, and missing contents are not downloaded)" if self.partial else ""
             raise GitError(f"git {args[0]} failed{hint}")
@@ -433,7 +529,9 @@ class Git:
         process = self.popen(["cat-file", "--batch"], stdin=subprocess.PIPE)
         try:
             for sha in shas:
-                timer = threading.Timer(self.timeout, process.kill)
+                if self.out_of_time():
+                    raise GitError(OUT_OF_TIME)
+                timer = threading.Timer(min(self.timeout, self.deadline - time.monotonic()), Children.kill, [process])
                 timer.daemon = True
                 timer.start()
                 try:
@@ -453,13 +551,12 @@ class Git:
                     timer.cancel()
                 yield data
         finally:
-            process.kill()
+            Children.finish(process)
             process.stdout.close()
             try:
                 process.stdin.close()
             except OSError:
                 pass
-            process.wait()
 
     def resolve(self, ref=None):
         """(name, commit, note) to measure: ``ref``, else the remote's default branch as last fetched, else HEAD."""
@@ -484,6 +581,76 @@ class Git:
         if not name:
             return None
         return parse_remote(self.text("config", "--get", f"remote.{name}.url", ok=(0, 1)).split("\n")[0])
+
+
+def small_text(path):
+    """The start of a small text file, "" when it cannot be read as one. Never through a link."""
+    try:
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            return ""
+        with open(path, "rb") as handle:
+            return handle.read(1 << 20).decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+class GitFiles:
+    """What the plan knows of a clone from its files alone, without running git."""
+
+    def __init__(self, path):
+        self.path = path
+        entry = os.path.join(path, ".git")
+        pointer = re.match(r"gitdir: ([^\r\n]+)", small_text(entry))
+        self.dir = os.path.join(path, pointer.group(1)) if pointer else entry if os.path.isdir(entry) else path
+        common = small_text(os.path.join(self.dir, "commondir")).strip()
+        self.common_dir = os.path.realpath(os.path.join(self.dir, common))
+        self.dir = os.path.realpath(self.dir)
+
+    def usable(self):
+        return all(os.path.lexists(os.path.join(self.common_dir, name)) for name in ("HEAD", "objects"))
+
+    def remote(self):
+        """The same answer as Git.remote for a plain configuration."""
+        urls, name = {}, None
+        for line in small_text(os.path.join(self.common_dir, "config")).splitlines():
+            section = re.match(r'\s*\[\s*([\w.-]+)(?:\s+"([^"]*)")?\s*\]', line)
+            if section:
+                name = section.group(2) if section.group(1).lower() == "remote" else None
+                continue
+            url = re.match(r'\s*url\s*=\s*"?([^"\s]+)', line, re.I)
+            if name and url:
+                urls.setdefault(name, url.group(1))
+        url = urls.get("origin") or next(iter(sorted(urls.items())), (None, None))[1]
+        return parse_remote(url) if url else None
+
+    def last_used(self):
+        """When git last wrote here, by file dates; dates in the future do not count."""
+        times, now = [0], time.time()
+        for name in ("HEAD", "FETCH_HEAD", "logs/HEAD", "index"):
+            try:
+                times.append(int(os.lstat(os.path.join(self.dir, name)).st_mtime))
+            except OSError:
+                pass
+        return max(t for t in times if t <= now)
+
+    def leads_outside(self, folders):
+        return leads_outside(self.dir, self.common_dir, folders)
+
+
+def leads_outside(git_dir, common_dir, folders):
+    """Whether a clone keeps its history anywhere but below ``folders``: through a .git file, a commondir, a link
+    or borrowed objects. Such a .git could make this script measure a repository nobody named."""
+    objects = os.path.join(common_dir, "objects")
+    places = [git_dir, common_dir, objects, *(os.path.join(common_dir, n) for n in ("HEAD", "refs", "packed-refs"))]
+    for folder in (objects, os.path.join(objects, "pack")):
+        try:
+            with os.scandir(folder) as listing:
+                places += [entry.path for entry in listing if entry.is_symlink()]
+        except OSError:
+            pass
+    places += [os.path.join(objects, line) for line in
+               small_text(os.path.join(objects, "info", "alternates")).splitlines() if line and line[0] != "#"]
+    return not all(is_inside(os.path.realpath(place), folders) for place in places)
 
 
 def parse_remote(url):
@@ -744,15 +911,15 @@ class Analysis:
             self.start()
 
     def start(self):
-        self.process = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        stderr=subprocess.DEVNULL, **self.options)
+        self.process = Children.start(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                      stderr=subprocess.DEVNULL, **self.options)
         ready = self.exchange(None)
         self.available = ready is not None
         self.lizard = ready["lizard"] if ready else None
 
     def exchange(self, request):
         """The worker's answer, or None when it ran out of time or ended."""
-        timer = threading.Timer(FILE_ANALYSIS_SECONDS, self.process.kill)
+        timer = threading.Timer(FILE_ANALYSIS_SECONDS, Children.kill, [self.process])
         timer.daemon = True
         timer.start()
         try:
@@ -776,8 +943,7 @@ class Analysis:
 
     def close(self):
         if self.process:
-            self.process.kill()
-            self.process.wait()
+            Children.finish(self.process)
             for pipe in (self.process.stdin, self.process.stdout):
                 try:
                     pipe.close()
@@ -847,7 +1013,7 @@ def measure_contents(git, files, excluded, limits, analysis, result):
         if not (needs_docs or needs_complexity):
             continue
         if not analysis.available or seconds > limits["analysis_timeout_seconds"]:
-            continue
+            continue  # the lines of the other files still count
         started = time.monotonic()
         # No file is above the published size limit (max_file_bytes): larger ones were left out by size.
         reply = analysis.file(path, data.decode("utf-8", "replace"), needs_docs, needs_complexity, limits)
@@ -882,7 +1048,8 @@ def measure_contents(git, files, excluded, limits, analysis, result):
             result.skip(["test_code_line_ratio"], "the source files are empty")
 
     stopped = ("needs a second Python process, which did not start (run the script from a file)"
-               if not analysis.available else "the file analysis ran out of time" if seconds > limits["analysis_timeout_seconds"] else None)
+               if not analysis.available else
+               "the file analysis ran out of time" if seconds > limits["analysis_timeout_seconds"] else None)
     if stopped:
         result.skip((*DOCUMENTATION_METRICS, *COMPLEXITY_METRICS), stopped)
         return
@@ -1033,7 +1200,7 @@ def measure_rework(git, commit, files, excluded, now, limits, blame_seconds, res
     blamed = blamed_lines = survived = 0
     started = time.monotonic()
     for path in sorted(present, key=lambda p: (-present[p], p)):
-        if blamed >= limits["blame_max_files"] or time.monotonic() - started > blame_seconds:
+        if blamed >= limits["blame_max_files"] or time.monotonic() - started > blame_seconds or git.out_of_time():
             break
         lines = 0
         try:
@@ -1088,36 +1255,61 @@ def run_gh(programs, host, arguments, stdout=subprocess.PIPE):
         without += ["GH_TOKEN", "GITHUB_TOKEN"]
     env = programs.environment(without, GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1", GH_TELEMETRY="0")
     try:
-        return subprocess.run([programs.gh, *arguments, f"--hostname={host}"], env=env, stdin=subprocess.DEVNULL,
-                              stdout=stdout, stderr=subprocess.PIPE, timeout=GH_TIMEOUT_SECONDS,
-                              cwd=os.path.abspath(os.sep))
+        return Children.run([programs.gh, *arguments, f"--hostname={host}"], GH_TIMEOUT_SECONDS, stdout, env=env,
+                            cwd=os.path.abspath(os.sep))
     except (OSError, subprocess.TimeoutExpired) as error:
         return subprocess.CompletedProcess(arguments, 1, b"", str(error).encode())
+
+
+def why_not_read(remote, args, programs):
+    """Why the pull requests of this remote are out of the question, before asking gh; None when they are not."""
+    if args.no_pull_requests:
+        return "left out with --no-pull-requests"
+    if not remote:
+        return "the repository has no remote on a GitHub host"
+    if remote[0] not in (GITHUB, args.github_host):
+        return (f"the host of the repository's remote is {quoted(remote[0])}; if that is your GitHub Enterprise host, "
+                "pass --github-host with its name")
+    if not programs.gh:
+        return "needs the optional GitHub CLI (gh), which is not installed"
+    return None
 
 
 def why_not_gh(remote, args, programs, signed_in):
     """Why pull requests of this remote are not read, or None. ``signed_in`` caches the answer per host. Nothing
     is contacted: gh only looks up its stored sign-in, and the token it prints is discarded unread."""
-    if args.no_pull_requests:
-        return "left out with --no-pull-requests"
-    if not remote:
-        return "the repository has no remote on a GitHub host"
+    reason = why_not_read(remote, args, programs)
+    if reason:
+        return reason
     host = remote[0]
-    if host not in (GITHUB, args.github_host):
-        return (f"the host of the repository's remote is {quoted(host)}; if that is your GitHub Enterprise host, pass "
-                "--github-host with its name")
-    if not programs.gh:
-        return "needs the optional GitHub CLI (gh), which is not installed"
     if host not in signed_in:
         signed_in[host] = run_gh(programs, host, ["auth", "token"], stdout=subprocess.DEVNULL).returncode == 0
     return None if signed_in[host] else f"gh is not signed in to {quoted(host)}"
 
 
-def read_pull_requests(programs, host, full_name, since, limit):
+class RateLimit:
+    """What the repositories of one run learn about the GitHub rate limit: once it is low, all of them stop."""
+
+    def __init__(self):
+        self.reasons = {}
+
+    def spent(self, host, reset_at=None):
+        self.reasons.setdefault(host, "stopped to keep your GitHub rate limit"
+                                + (f", which resets at {clean(reset_at)}" if reset_at else ""))
+        return self.reasons[host]
+
+
+def read_pull_requests(git, host, full_name, since, limit, rate_limit):
     """({"stars", "language"}, pull requests newest first, why the list is cut short or None)."""
+    programs = git.programs
     owner, name = full_name.split("/")
     facts, pulls, cursor, sizes = {}, [], None, list(GH_PAGE_SIZES)
     while True:
+        stop = rate_limit.reasons.get(host) or (OUT_OF_TIME if git.out_of_time() else None)
+        if stop and pulls:
+            return facts, pulls, stop
+        if stop:
+            raise CompareError(f"not read: {stop}")
         arguments = ["api", "graphql", "-f", f"query={PULL_REQUEST_QUERY}", "-f", f"owner={owner}",
                      "-f", f"name={name}", "-F", f"first={sizes[0]}"] + (["-f", f"cursor={cursor}"] if cursor else [])
         response = run_gh(programs, host, arguments)
@@ -1126,6 +1318,9 @@ def read_pull_requests(programs, host, full_name, since, limit):
             repository = data["repository"]
             connection = repository["pullRequests"]
         except (ValueError, KeyError, TypeError):
+            if b"rate limit" in (response.stdout + response.stderr).lower():
+                rate_limit.spent(host)
+                continue
             if len(sizes) > 1:  # a smaller page often passes where a large one times out
                 sizes.pop(0)
                 continue
@@ -1145,11 +1340,12 @@ def read_pull_requests(programs, host, full_name, since, limit):
             pulls.append(node)
         if not connection["pageInfo"]["hasNextPage"]:
             return facts, pulls, None
+        if len(pulls) % 500 == 0:
+            log(f"  {quoted(full_name)}: {len(pulls):,} pull requests read")
         cursor = connection["pageInfo"]["endCursor"]
         budget = data.get("rateLimit")
         if budget and budget["remaining"] < GH_MIN_REMAINING:
-            return facts, pulls, f"stopped to keep your GitHub rate limit, which resets at {budget['resetAt']}"
-        log(f"  {len(pulls):,} pull requests read")
+            return facts, pulls, rate_limit.spent(host, budget["resetAt"])
 
 
 def timestamp(value):
@@ -1220,7 +1416,7 @@ def largest_language(files, excluded):
     return max(sorted(totals), key=totals.get) if totals else None
 
 
-def measure(git, label, remote, no_gh, args, benchmark, now, analysis):
+def measure(git, label, remote, no_gh, args, benchmark, now, analysis, rate_limit):
     result, limits = Result(), benchmark.limits
     ref, commit, note = git.resolve(args.ref)
     result.notes += [note] if note else []
@@ -1247,7 +1443,8 @@ def measure(git, label, remote, no_gh, args, benchmark, now, analysis):
         result.skip(PULL_REQUEST_METRICS, no_gh)
     else:
         try:
-            facts, pulls, cut = read_pull_requests(git.programs, *remote, args.since, args.max_pull_requests)
+            facts, pulls, cut = read_pull_requests(git, *remote, args.since, args.max_pull_requests,
+                                                   rate_limit)
             measure_pull_requests(pulls, benchmark.method["suppression"]["repository_summary_min_rows"], result, cut)
             result.notes.append("Pull requests are by all authors, bots included."
                                 + (f" The list is not complete: {cut}." if cut else ""))
@@ -1297,7 +1494,8 @@ def compare(result, groups, benchmark):
         for text, cell in cells:
             figure = (cell or {}).get("metrics", {}).get(metric)
             if figure is not None and metric != "pr_count":
-                placed = {"group": text, "figure": figure, "sample": cell["metric_samples"][metric],
+                placed = {"group": text, "is_cohort": text == groups[0][2], "figure": figure,
+                          "sample": cell["metric_samples"][metric],
                           "position": position(entry["value"], figure)}
                 if metric in result.unplaced:
                     placed.update(position=None, position_withheld=result.unplaced[metric])
@@ -1321,7 +1519,258 @@ def position(value, figure):
     return "below p25" if value < figure["p25"] else "above p75" if value > figure["p75"] else "within the middle half"
 
 
+# --- discovery ------------------------------------------------------------------------------------
+
+# Folders that hold dependencies, build output or caches. One that is a clone itself is still found.
+DEPENDENCY_FOLDERS = frozenset("""
+node_modules bower_components vendor third_party venv site-packages __pycache__ pods carthage deriveddata target build
+dist lost+found $recycle.bin
+""".split())
+# Media and system folders, left out only directly below the home folder or the top of a disk.
+SYSTEM_FOLDERS = frozenset("""
+applications library system volumes pictures music movies public proc sys dev run snap windows programdata appdata
+""".split()) | {"program files", "program files (x86)"}
+BUNDLE_ENDINGS = (".app", ".photoslibrary", ".framework", ".xcodeproj", ".bundle")
+NEW_REPOSITORY_DAYS = 30
+OUTSIDE = "its .git points outside the searched folders"
+
+
+def is_link(entry):
+    """Whether a folder entry is a link of any kind, junctions and other Windows reparse points included."""
+    attributes = getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0)
+    return entry.is_symlink() or bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
+class Discovery:
+    """The clones below some folders. It lists folders and reads the small text files in .git that say where a
+    clone keeps its history. It runs no program and follows no link."""
+
+    def __init__(self, roots, max_depth, seconds):
+        self.found, self.skipped, self.notes = [], [], []  # GitFiles; (path, reason); messages
+        self.deadline = time.monotonic() + seconds
+        self.max_depth = max_depth
+        self.seen, self.by_name = set(), {}
+        self.roots = [os.path.realpath(root) for root in roots]
+        self.tops = {os.path.realpath(os.path.expanduser("~"))}
+        paths = []
+        for root in self.roots:
+            if not os.path.isdir(root):
+                raise CompareError(f"--discover: {quoted(root)} is not a folder")
+            inside = enclosing_repository(root)
+            if os.path.lexists(os.path.join(inside, ".git")):
+                self.notes.append(f"{quoted(root)} is in a repository itself, so nothing below it was searched.")
+                paths.append(inside)
+            else:
+                paths += self.search(root)
+        self.paths = list(dict.fromkeys(paths))
+        self.choose()
+        if self.by_name:
+            names = ", ".join(f"{quoted(name)} {number}" for name, number in sorted(self.by_name.items()))
+            self.notes.append(f"{count(sum(self.by_name.values()), 'folder')} not searched, by name or as a Python "
+                              f"environment: {names}. Hidden folders are not searched either.")
+
+    def choose(self):
+        """Leave out clones that lead elsewhere and further working trees; the most recently used come first."""
+        clones = []
+        folders = [*self.roots, *(os.path.join(path, ".git") for path in self.paths)]
+        for path in self.paths:
+            files = GitFiles(path)
+            if files.leads_outside(folders):
+                self.skipped.append((path, OUTSIDE))
+            elif not files.usable():
+                self.skipped.append((path, "its .git is empty or incomplete"))
+            else:
+                clones.append(files)
+        clones.sort(key=lambda files: (files.dir != files.common_dir, files.path))  # main working trees first
+        main = {}
+        for files in clones:
+            if files.common_dir in main:
+                self.skipped.append((files.path, f"another working tree of {quoted(main[files.common_dir])}"))
+            else:
+                main[files.common_dir] = files.path
+                self.found.append(files)
+        self.found.sort(key=lambda files: (-files.last_used(), files.path))
+
+    def search(self, root):
+        """The clones below ``root``, level by level."""
+        clones, device, level = [], os.lstat(root).st_dev, [root]
+        for _ in range(self.max_depth + 1):
+            below = []
+            for folder in level:
+                if time.monotonic() > self.deadline:
+                    self.notes.append("The search ran out of time (--discover-seconds); there may be more clones.")
+                    return clones
+                if folder not in self.seen:
+                    self.seen.add(folder)
+                    below += self.look_into(folder, device, clones)
+            level = below
+        if level:
+            self.notes.append(f"Folders more than {self.max_depth} levels down were not searched (--max-depth).")
+        return clones
+
+    def look_into(self, folder, device, clones):
+        """Record ``folder`` if it is a clone; otherwise the folders to look into next."""
+        try:
+            with os.scandir(folder) as listing:
+                entries = {entry.name: entry for entry in listing}
+            if ".git" in entries:
+                if is_link(entries[".git"]):
+                    self.skipped.append((folder, "its .git is a link"))
+                else:
+                    clones.append(folder)
+                return []
+            if "HEAD" in entries and all(n in entries and entries[n].is_dir(follow_symlinks=False)
+                                         for n in ("objects", "refs")):
+                self.skipped.append((folder, "a bare repository"))
+                return []
+        except OSError:  # no permission, or gone meanwhile
+            return []
+        return [os.path.join(folder, name) for name, entry in sorted(entries.items())
+                if self.worth_searching(folder, name, entry, device)]
+
+    def worth_searching(self, folder, name, entry, device):
+        path = os.path.join(folder, name)
+        try:
+            if name.startswith(".") or not entry.is_dir(follow_symlinks=False) or is_link(entry):
+                return False
+            # Not the entry's own st_dev, which is always 0 on Windows.
+            if os.lstat(path).st_dev != device or name.lower().endswith(BUNDLE_ENDINGS):
+                return False
+        except OSError:
+            return False
+        top = folder in self.tops or os.path.dirname(folder) == folder
+        by_name = (name.lower() in DEPENDENCY_FOLDERS or (top and name.lower() in SYSTEM_FOLDERS)
+                   or os.path.isfile(os.path.join(path, "pyvenv.cfg")))
+        if by_name and not os.path.lexists(os.path.join(path, ".git")):
+            self.by_name[name] = self.by_name.get(name, 0) + 1
+            return False
+        return True
+
+
+def filtered(files, args):
+    """Why the --include, --exclude and --only-remote-host options leave out a clone, or None."""
+    remote = files.remote()
+    names = [n.lower() for n in (files.path, os.path.basename(files.path), remote[1] if remote else "") if n]
+
+    def matches(patterns):
+        return any(fnmatch.fnmatchcase(name, pattern.lower()) for name in names for pattern in patterns)
+
+    if args.include and not matches(args.include):
+        return "does not match --include"
+    if args.exclude and matches(args.exclude):
+        return "matches --exclude"
+    if args.only_remote_host and (remote or [None])[0] != args.only_remote_host:
+        return "its remote is on another host"
+    return None
+
+
+def discover(args):
+    """The search, the clones to measure and [(folder, reason)] for the others. Runs no program."""
+    search = Discovery(args.discover or ["."], args.max_depth, args.discover_seconds)
+    left_out, kept = [(quoted(path), reason) for path, reason in search.skipped], []
+    for files in search.found:
+        reason = filtered(files, args)
+        if not reason and len(kept) == args.max_repositories:
+            reason = "over the limit of --max-repositories, and less recently used"
+        if reason:
+            left_out.append((quoted(files.path), reason))
+        else:
+            kept.append(files)
+    return search, kept, left_out
+
+
+def unsuitable(repository, search, args, now):
+    """Why an opened clone is left out after all, or None. These checks need git, so the plan cannot make them."""
+    git = repository.git
+    # git's own answer, checked again: it must agree with what the files said.
+    folders = [*search.roots, *(os.path.join(path, ".git") for path in search.paths)]
+    if leads_outside(git.dir, git.common_dir, folders):
+        return OUTSIDE
+    commit = git.resolve(args.ref)[1]
+    if args.min_commits > 1:
+        commits = int(git.text("rev-list", "--count", f"--max-count={args.min_commits}", commit))
+        if commits < args.min_commits:
+            return f"{count(commits, 'commit')}, fewer than --min-commits"
+    cutoff = now - timedelta(days=NEW_REPOSITORY_DAYS)
+    if not git.shallow and not git.text("log", "-1", "--format=%H", f"--until={cutoff.isoformat()}", commit):
+        return f"too new: its first commit is less than {NEW_REPOSITORY_DAYS} days old"
+    return None
+
+
+def open_discovered(kept, search, programs, args, now, pool):
+    """(repositories to measure, [(folder, reason)] for the others)."""
+    def look(files):
+        repository = Repository(files.path, programs)
+        try:
+            return repository, repository.error or unsuitable(repository, search, args, now)
+        except Exception as error:
+            return repository, failure(error)
+
+    looked = list(pool.map(look, kept))
+    repositories = sorted((r for r, reason in looked if not reason), key=lambda r: (r.label.lower(), r.path))
+    return repositories, [(quoted(r.path), reason) for r, reason in looked if reason]
+
+
+def estimate(clones, pull_requests, args):
+    """A rough time range in words, from the size of each clone and the most pull-request pages to read.
+    ``pull_requests``: how many of the clones may have pull requests read."""
+    low, high = 3.0 * pull_requests, 2.5 * math.ceil(args.max_pull_requests / GH_PAGE_SIZES[0]) * pull_requests
+    for files in clones:
+        try:
+            with os.scandir(os.path.join(files.common_dir, "objects", "pack")) as listing:
+                size = sum(entry.stat(follow_symlinks=False).st_size for entry in listing) / 1e6
+        except OSError:
+            size = 0
+        low += 1.5 + size / 50
+        high += 3 * (1.5 + size / 50)
+    jobs = min(args.jobs, len(clones))
+    low, high = low / jobs, high / jobs
+    if high < 90:
+        return f"about {max(5, round(low))} to {max(10, round(high))} seconds"
+    return f"about {max(1, round(low / 60))} to {max(2, math.ceil(high / 60))} minutes"
+
+
 # --- report ---------------------------------------------------------------------------------------
+
+
+PRIVATE_NOTICE = "This report names your repositories. It stays on this machine unless you share it."
+SHORT_NAMES = {
+    "cycle_time_hours": "Cycle time", "merge_rate": "Merge rate", "pr_size_lines": "PR size",
+    "time_to_first_review_hours": "First review", "changes_requested_rate": "Changes requested",
+    "rework_rate_30d": "Rework 30 d", "line_survival_rate_30d": "Line survival 30 d",
+    "mean_function_complexity": "Mean complexity", "high_complexity_function_share": "Complex functions",
+    "doc_comment_coverage": "Doc coverage", "static_test_file_share": "Tested files",
+    "test_code_line_ratio": "Test to code", "type_annotation_coverage": "Type hints",
+    "top_author_commit_share_90d": "Top author",
+    "agent_instructions_present": "Agent instructions", "ci_config_present": "CI",
+    "contributing_present": "Contributing guide", "docs_directory_present": "Docs folder", "readme_present": "README",
+}
+# The state of one repository on one metric: its key, its sign (so colour is never alone) and its words.
+STATES = {
+    "below": ("\u25bc", "below p25"), "middle": ("\u25cf", "within the middle half"), "above": ("\u25b2", "above p75"),
+    "withheld": ("\u25cb", "not placed"), "value": ("", "no quartiles to place it on"), "none": ("\u2013", "not computed"),
+}
+
+
+PLACED = ("below", "middle", "above")
+
+
+def state_of(entry):
+    if not entry or "not_computed" in entry:
+        return "none"
+    placed = against_cohort(entry) or {}
+    if placed.get("position_withheld"):
+        return "withheld"
+    return next((key for key in ("below", "middle", "above") if placed.get("position") == STATES[key][1]), "value")
+
+
+def against_cohort(entry):
+    """The entry's comparison with the cohort, not with a language or star group; None when there is none."""
+    return next((placed for placed in entry.get("benchmark", []) if placed["is_cohort"]), None)
+
+
+def middle(value):
+    return value["p50"] if isinstance(value, dict) else value
 
 
 def shown(value, unit):
@@ -1397,55 +1846,82 @@ LIMITS = [
 ]
 
 
-def build_blocks(report):
-    """The report as (kind, content) blocks: h1, h2, h3, p, list and table."""
-    benchmark = report["benchmark"]
+class Portfolio:
+    """The measured repositories of a report, looked at by metric."""
+
+    def __init__(self, report):
+        self.repositories = [r for r in report["repositories"] if "error" not in r]
+        self.cells = [{m["id"]: m for m in r["metrics"]} for r in self.repositories]
+        self.metrics = {}
+        for cells in self.cells:
+            for metric, entry in cells.items():
+                if metric not in self.metrics or "not_computed" in self.metrics[metric]:
+                    self.metrics[metric] = entry  # one with a value, where a repository has one
+        order = {c["id"]: i for i, c in enumerate(report["benchmark"]["categories"])}
+        ranked = sorted(self.metrics.values(), key=lambda m: (order[m["category"]], m["id"]))
+        done = [m for m in ranked if "not_computed" not in m]
+        self.facts = [m for m in done if isinstance(m["value"], bool)]
+        self.figures = [m for m in done if not isinstance(m["value"], bool) and m["id"] != "pr_count"]
+        self.missing = [m for m in ranked if "not_computed" in m]
+
+    def entries(self, metric):
+        """(repository name, entry) for the repositories with a value, highest first."""
+        pairs = [(r["repository"], cells[metric]) for r, cells in zip(self.repositories, self.cells)
+                 if metric in cells and "not_computed" not in cells[metric]]
+        return sorted(pairs, key=lambda pair: (-middle(pair[1]["value"]), pair[0]))
+
+    def positions(self, metric):
+        """How many repositories are in each state."""
+        states = [state_of(cells.get(metric)) for cells in self.cells]
+        return {state: states.count(state) for state in STATES}
+
+    def standing_out(self):
+        """Up to five plain sentences on the metrics where most placed repositories fall on one side."""
+        lines = []
+        for m in self.figures:
+            tally = self.positions(m["id"])
+            placed = sum(tally[state] for state in PLACED)
+            for state in ("below", "above"):
+                if placed >= 3 and tally[state] * 2 > placed:
+                    lines.append((-tally[state] / placed, -placed, m["id"],
+                                  f"{m['name']}: {tally[state]} of {placed} placed repositories are {STATES[state][1]}."))
+        return [line[-1] for line in sorted(lines)[:5]]
+
+
+def build_blocks(report, charts):
+    """The report as (kind, content) blocks: h1 to h5, p, list, table, and for HTML heat, chart, section, tiles,
+    notice and contact. ``charts`` is False for Markdown, which shows the tables behind the charts."""
+    benchmark, repositories = report["benchmark"], report["repositories"]
+    portfolio = Portfolio(report)
+    many = len(repositories) > 1
     yield "h1", "Repository comparison with the open SDLC benchmark"
-    yield "p", (f"Benchmark edition {benchmark['edition']}, cohort {benchmark['cohort']}. Report made on "
-                f"{report['generated_at'][:10]} with compare_repository.py {VERSION}.")
-    for repository in report["repositories"]:
-        yield "h2", repository["repository"]
-        if "error" in repository:
-            yield "p", f"Not measured: {repository['error']}"
-            continue
-        yield "p", f"Measured at {repository['ref']}, commit {repository['commit'][:12]} of {repository['commit_date']}."
-        unpublished = [g["label"] for g in repository["groups"] if not g["published"]]
-        if unpublished:
-            yield "p", f"The benchmark publishes no code figures for: {', '.join(unpublished)}."
-        done = [m for m in repository["metrics"] if "not_computed" not in m]
-        yield "h3", "Summary"
-        rows = []
-        for m in done:
-            first = m["benchmark"][0] if m["benchmark"] else None
-            rows.append([m["name"], shown(m["value"], m["unit"]),
-                         shown_benchmark(m, first["figure"]) if first else "no comparable figure",
-                         shown_position(first) if first else ""])
-        yield "table", (["Metric", "This repository", f"Benchmark, cohort {benchmark['cohort']}", "Position"], rows)
-        yield "p", ("Three numbers are the 25th percentile, the median and the 75th percentile. Where this repository "
-                    "has three, its median is placed.")
-        for category in benchmark["categories"]:
-            metrics = [m for m in done if m["category"] == category["id"]]
-            if not metrics:
-                continue
-            yield "h3", category["label"]
-            rows = []
-            for m in metrics:
-                mine = [m["name"], shown(m["value"], m["unit"]), m["sample"]]
-                for b in m["benchmark"]:
-                    rows.append([*mine, b["group"], shown_benchmark(m, b["figure"]), shown_sample(b["sample"]),
-                                 shown_position(b)])
-                    mine = ["", "", ""]
-                if not m["benchmark"]:
-                    rows.append([*mine, "", "no comparable figure", "", ""])
-            yield "table", (["Metric", "This repository", "Sample", "Benchmark group", "Benchmark", "Benchmark sample",
-                             "Position"], rows)
-            yield "list", [f"{m['name']}: {m['definition']}" for m in metrics]
-        yield "h3", "Not computed"
-        yield "table", (["Metric", "Reason"],
-                        [[m["name"], m["not_computed"]] for m in repository["metrics"] if "not_computed" in m])
-        if repository["notes"]:
-            yield "h3", "Notes on this repository"
-            yield "list", repository["notes"]
+    yield "notice", PRIVATE_NOTICE
+    yield "tiles", [
+        ("Repositories measured", f"{len(portfolio.repositories)}" + (f" of {len(repositories)}" if many else "")),
+        ("Benchmark edition", benchmark["edition"]), ("Benchmark cohort", benchmark["cohort"]),
+        ("Report date", report["generated_at"][:10])]
+    if many and portfolio.repositories:
+        yield from overview_blocks(portfolio, benchmark, charts)
+    elif charts and portfolio.repositories:
+        yield "h2", "Metric by metric"
+        yield from metric_blocks(portfolio, benchmark)
+    if many:
+        yield "h2", "Repository by repository"
+    for repository in repositories:
+        blocks = list(repository_blocks(repository, benchmark, 4 if many else 3, definitions=not many))
+        if many:
+            yield "section", (repository["repository"], blocks)
+        else:
+            yield "h2", repository["repository"]
+            yield from blocks
+    if report["left_out"]:
+        yield "h2", "Found but not measured"
+        yield "table", (["Folder", "Reason"], report["left_out"])
+    if report["discovery_notes"]:
+        yield "list", report["discovery_notes"]
+    if many and portfolio.metrics:
+        yield "h2", "What each metric means"
+        yield "list", [f"{m['name']}: {m['definition']}" for m in [*portfolio.figures, *portfolio.facts]]
     yield "h2", "Method notes"
     yield "list", report["method_notes"]
     yield "h2", "Limits"
@@ -1454,12 +1930,310 @@ def build_blocks(report):
     yield "p", report["citation"]
     yield "p", (f"Files read: {', '.join(benchmark['files'])}. The figures derive in part from public datasets with "
                 f"their own licences, listed in {API}/{BENCHMARK_FILES['method']}.")
+    yield "contact", None
 
 
-def render(text, plain, literal):
-    """``text`` with its quoted parts passed through ``literal`` and the rest through ``plain``."""
-    parts = re.split(f"{QUOTE_OPEN}(.*?){QUOTE_CLOSE}", str(text))
-    return "".join(literal(clean(p)) if i % 2 else plain(clean(p)) for i, p in enumerate(parts))
+def overview_blocks(portfolio, benchmark, charts):
+    yield "h2", "Overview"
+    yield "p", (f"Where each repository falls against the benchmark's quartiles for cohort {benchmark['cohort']}. The "
+                "colours and signs show a side, not a judgement: no metric in the benchmark names a better direction.")
+    notable = portfolio.standing_out()
+    if notable:
+        yield "h3", "Where most repositories are on one side"
+        yield "list", notable
+    yield "h3", "Repositories and metrics"
+    yield "heat", portfolio
+    if portfolio.missing:
+        yield "p", ("Not computed for any repository: " + ", ".join(m["name"] for m in portfolio.missing)
+                    + ". The reasons are in each repository's section.")
+    placed = [m for m in portfolio.figures if isinstance((against_cohort(m) or {}).get("figure"), dict)]
+    if placed:
+        yield "h3", "How the positions spread"
+        rows = [[m["name"], *(str(n) for n in tally_columns(portfolio.positions(m["id"])))] for m in placed]
+        yield "chart", (lambda number: spread_chart(portfolio, placed, number),
+                        (["Metric", "Below p25", "Middle half", "Above p75", "Not placed or not computed"], rows), True)
+    yield "h2", "Metric by metric"
+    yield from metric_blocks(portfolio, benchmark)
+
+
+def tally_columns(tally):
+    placed = [tally[state] for state in PLACED]
+    return (*placed, sum(tally.values()) - sum(placed))
+
+
+def metric_blocks(portfolio, benchmark):
+    """A chart for every metric with a benchmark figure, then one for the practice files, by category."""
+    for category in benchmark["categories"]:
+        figures = [m for m in portfolio.figures if m["category"] == category["id"]]
+        metrics = [m for m in figures if against_cohort(m)]
+        facts = [m for m in portfolio.facts if m["category"] == category["id"]]
+        if not figures and not facts:
+            continue
+        yield "h3", category["label"]
+        if len(metrics) < len(figures):
+            yield "p", (f"No chart, because the benchmark has no figure for cohort {benchmark['cohort']}: "
+                        + ", ".join(m["name"] for m in figures if m not in metrics)
+                        + ". Comparisons with language and star groups are in each repository's section.")
+        for m in metrics:
+            pairs = portfolio.entries(m["id"])
+            cohort = against_cohort(m)
+            rows = [[name, shown(entry["value"], m["unit"]), shown_position(against_cohort(entry)), entry["sample"]]
+                    for name, entry in pairs]
+            rows.append(["Benchmark", shown(cohort["figure"], m["unit"]), "", shown_sample(cohort["sample"])])
+            yield "chart", (lambda number, m=m, pairs=pairs, figure=cohort["figure"]:
+                            metric_chart(m, pairs, figure, number),
+                            (["Repository", m["name"], "Position", "Sample"], rows), len(pairs) <= 25)
+        if facts:
+            total = len(portfolio.repositories)
+            rows = [[m["name"], f"{sum(e['value'] for _, e in portfolio.entries(m['id']))} of {total}",
+                     shown(against_cohort(m)["figure"], m["unit"]) if against_cohort(m) else "n/a"] for m in facts]
+            yield "chart", (lambda number, facts=facts: facts_chart(portfolio, facts, number),
+                            (["Practice file", "Your repositories", "Benchmark repositories"], rows), True)
+
+
+def repository_blocks(repository, benchmark, level, definitions):
+    heading = f"h{level}"
+    if "error" in repository:
+        yield "p", f"Not measured: {repository['error']}"
+        return
+    yield "p", f"Measured at {repository['ref']}, commit {repository['commit'][:12]} of {repository['commit_date']}."
+    unpublished = [g["label"] for g in repository["groups"] if not g["published"]]
+    if unpublished:
+        yield "p", f"The benchmark publishes no code figures for: {', '.join(unpublished)}."
+    done = [m for m in repository["metrics"] if "not_computed" not in m]
+    yield heading, "Summary"
+    rows = []
+    for m in done:
+        first = against_cohort(m)
+        rows.append([m["name"], shown(m["value"], m["unit"]),
+                     shown_benchmark(m, first["figure"]) if first else "no comparable figure",
+                     shown_position(first) if first else ""])
+    yield "table", (["Metric", "This repository", f"Benchmark, cohort {benchmark['cohort']}", "Position"], rows)
+    yield "p", ("Three numbers are the 25th percentile, the median and the 75th percentile. Where this repository "
+                "has three, its median is placed.")
+    for category in benchmark["categories"]:
+        metrics = [m for m in done if m["category"] == category["id"]]
+        if not metrics:
+            continue
+        yield heading, category["label"]
+        rows = []
+        for m in metrics:
+            mine = [m["name"], shown(m["value"], m["unit"]), m["sample"]]
+            for b in m["benchmark"]:
+                rows.append([*mine, b["group"], shown_benchmark(m, b["figure"]), shown_sample(b["sample"]),
+                             shown_position(b)])
+                mine = ["", "", ""]
+            if not m["benchmark"]:
+                rows.append([*mine, "", "no comparable figure", "", ""])
+        yield "table", (["Metric", "This repository", "Sample", "Benchmark group", "Benchmark", "Benchmark sample",
+                         "Position"], rows)
+        if definitions:
+            yield "list", [f"{m['name']}: {m['definition']}" for m in metrics]
+    yield heading, "Not computed"
+    yield "table", (["Metric", "Reason"],
+                    [[m["name"], m["not_computed"]] for m in repository["metrics"] if "not_computed" in m])
+    if repository["notes"]:
+        yield heading, "Notes on this repository"
+        yield "list", repository["notes"]
+
+
+# --- charts: inline SVG, readable without scripts --------------------------------------------------
+
+CHART_WIDTH, LABEL_WIDTH, VALUE_WIDTH, ROW = 1040, 260, 96, 26
+PLOT_LEFT, PLOT_RIGHT = LABEL_WIDTH + 12, CHART_WIDTH - VALUE_WIDTH
+
+
+def xml(text):
+    return html.escape(clean(unquoted(text)))
+
+
+def fitted(text, cells):
+    """``text`` shortened in the middle to about ``cells`` character widths."""
+    text = clean(unquoted(text))
+
+    def width(part):
+        return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in part)
+
+    if width(text) <= cells:
+        return text
+    head = tail = ""
+    for i in range(len(text)):
+        if width(head + text[i] + text[len(text) - 1 - i] + tail) > cells - 1:
+            break
+        head, tail = head + text[i], text[len(text) - 1 - i] + tail
+    return f"{head}\u2026{tail}"
+
+
+def number_text(value):
+    return f"{value:.1f}".rstrip("0").rstrip(".")
+
+
+def svg(number, width, height, title, description, body):
+    """One accessible drawing. ``number`` makes its ids unique in the page."""
+    return (f'<svg viewBox="0 0 {width} {height}" role="img" aria-labelledby="t{number} d{number}">'
+            f'<title id="t{number}">{xml(title)}</title><desc id="d{number}">{xml(description)}</desc>'
+            + "".join(body) + "</svg>")
+
+
+def text_at(x, y, text, anchor="start", css="", hover=None):
+    hover = f"<title>{xml(hover)}</title>" if hover else ""
+    return (f'<text x="{number_text(x)}" y="{number_text(y)}" text-anchor="{anchor}"'
+            + (f' class="{css}"' if css else "") + f">{hover}{xml(text)}</text>")
+
+
+def mark(x, y, state, hover):
+    """A circle or a triangle with a ring in the surface colour; the shape repeats what the colour says."""
+    x, y = round(x, 1), round(y, 1)
+    if state in ("below", "above"):
+        side = 1 if state == "below" else -1
+        points = f"{number_text(x - 6)},{number_text(y - 5 * side)} {number_text(x + 6)}," \
+                 f"{number_text(y - 5 * side)} {number_text(x)},{number_text(y + 6 * side)}"
+        shape = f'<polygon points="{points}" class="mark {state}"/>'
+    else:
+        shape = f'<circle cx="{number_text(x)}" cy="{number_text(y)}" r="5" class="mark {state}"/>'
+    # A larger clear circle makes the hover text easy to reach.
+    hit = f'<circle cx="{number_text(x)}" cy="{number_text(y)}" r="12" class="hit"/>'
+    return f"<g><title>{xml(hover)}</title>{hit}{shape}</g>"
+
+
+class Scale:
+    """Values to positions: linear from zero, or logarithmic for hours and lines, which spread over decades."""
+
+    def __init__(self, values, unit):
+        self.unit = unit
+        self.log = unit in ("hours", "lines")
+        top = max([v for v in values if v is not None] + [0])
+        if self.log:
+            positive_values = [v for v in values if v] or [1]
+            self.low = math.floor(math.log10(max(min(positive_values), 0.01)))
+            self.high = max(math.ceil(math.log10(max(top, 0.01))), self.low + 1)
+            self.ticks = [10 ** e for e in range(self.low, self.high + 1)]
+        else:
+            top = top or 1
+            step = 10 ** math.floor(math.log10(top))
+            step = next(step * f for f in (0.1, 0.2, 0.25, 0.5, 1, 2, 5) if top / (step * f) <= 6)
+            self.high = step * math.ceil(top / step - 1e-9)
+            if unit.startswith("share"):
+                self.high = min(self.high, 1.0)
+            self.ticks = [step * i for i in range(int(round(self.high / step)) + 1)]
+
+    def __call__(self, value):
+        if self.log:
+            share = (math.log10(value) - self.low) / (self.high - self.low) if value > 0 else 0
+        else:
+            share = value / self.high
+        return PLOT_LEFT + (PLOT_RIGHT - PLOT_LEFT) * min(max(share, 0), 1)
+
+    def below(self, value):
+        """Whether ``value`` is too small for the logarithmic scale and is drawn at its edge."""
+        return self.log and value < 10 ** self.low
+
+    def tick_text(self, value):
+        if self.unit.startswith("share"):
+            return f"{number_text(value * 100)}%"
+        return (f"{value:,.0f}" if value >= 1 and self.log else f"{value:g}") + (" h" if self.unit == "hours" else "")
+
+
+def axis(scale, top, bottom):
+    for tick in scale.ticks:
+        x = scale(tick)
+        yield f'<line x1="{number_text(x)}" x2="{number_text(x)}" y1="{top}" y2="{bottom}" class="grid"/>'
+        yield text_at(x, bottom + 18, scale.tick_text(tick), "middle", "tick")
+
+
+def metric_chart(m, pairs, figure, number):
+    """Every repository as a mark on the benchmark's p25 to p75 band, highest first."""
+    unit, quartiles = m["unit"], isinstance(figure, dict)
+    values = [v for _, e in pairs for v in (e["value"].values() if isinstance(e["value"], dict) else [e["value"]])]
+    scale = Scale([*values, *(figure.values() if quartiles else [figure])], unit)
+    top, bottom = 34, 34 + ROW * len(pairs)
+    line = scale(middle(figure))
+    body = []
+    if quartiles:
+        left, right = scale(figure["p25"]), scale(figure["p75"])
+        body.append(f'<rect x="{number_text(left)}" y="{top}" width="{number_text(max(right - left, 1))}" '
+                    f'height="{bottom - top}" class="band"/>')
+    body += axis(scale, top, bottom)
+    body.append(f'<line x1="{number_text(line)}" x2="{number_text(line)}" y1="{top - 8}" y2="{bottom}" class="median"/>')
+    name = "median" if quartiles else "pooled rate"
+    off_scale = False
+    anchor = "end" if line > (PLOT_LEFT + PLOT_RIGHT) / 2 else "start"
+    offset = -6 if anchor == "end" else 6
+    body.append(text_at(line + offset, top - 12, f"Benchmark {name} {shown(middle(figure), unit)}", anchor, "note"))
+    for i, (repository, entry) in enumerate(pairs):
+        y = top + ROW * i + ROW / 2
+        value, placed = entry["value"], against_cohort(entry)
+        hover = f"{unquoted(repository)}: {shown(value, unit)}, {shown_position(placed)} ({entry['sample']})"
+        body.append(text_at(LABEL_WIDTH, y + 4, fitted(repository, 34), "end", "name", hover=repository))
+        if isinstance(value, dict):
+            body.append(f'<line x1="{number_text(scale(value["p25"]))}" x2="{number_text(scale(value["p75"]))}" '
+                        f'y1="{number_text(y)}" y2="{number_text(y)}" class="spread"/>')
+        if scale.below(middle(value)):
+            off_scale = True
+            body.append(text_at(PLOT_LEFT - 9, y + 4.5, "\u2039", "end", "edge", hover="below the scale"))
+        body.append(mark(scale(middle(value)), y, state_of(entry), hover))
+        body.append(text_at(CHART_WIDTH, y + 4, shown(middle(value), unit), "end", "value"))
+    tally = [state_of(e) for _, e in pairs]
+    description = (f"{len(pairs)} repositories. " + ", ".join(
+        f"{tally.count(s)} {STATES[s][1]}" for s in PLACED) + "." if quartiles else
+        f"{len(pairs)} repositories against one pooled rate of {shown(figure, unit)}.")
+    subtitle = (f"Shaded: benchmark p25 to p75, {shown(figure['p25'], unit)} to {shown(figure['p75'], unit)}."
+                if quartiles else "The benchmark publishes one pooled rate for this metric, so no quartile band.")
+    if any(isinstance(e["value"], dict) for _, e in pairs):
+        subtitle += " Mark: the repository's median. Thin line: its own p25 to p75."
+    if scale.log:
+        subtitle += " Logarithmic scale."
+    if off_scale:
+        subtitle += f" \u2039 at the left edge: below {scale.tick_text(scale.ticks[0])}, too small for the scale."
+    return m["name"], subtitle, svg(number, CHART_WIDTH, bottom + 26, m["name"], description, body), \
+        [*(PLACED if quartiles else ()), *(["withheld"] if "withheld" in tally else [])]
+
+
+def spread_chart(portfolio, metrics, number):
+    """For each metric, how many repositories are on each side."""
+    total = len(portfolio.repositories)
+    top, body = 8, []
+    unit = (PLOT_RIGHT - PLOT_LEFT) / total
+    for i, m in enumerate(metrics):
+        y, x = top + ROW * i, PLOT_LEFT
+        body.append(text_at(LABEL_WIDTH, y + 17, fitted(m["name"], 34), "end", "name"))
+        for state, amount in zip(("below", "middle", "above", "rest"), tally_columns(portfolio.positions(m["id"]))):
+            if not amount:
+                continue
+            width = unit * amount
+            words = STATES[state][1] if state in STATES else "not placed or not computed"
+            body.append(f'<g><title>{xml(m["name"])}: {amount} of {total} {words}</title>'
+                        f'<rect x="{number_text(x)}" y="{y + 4}" width="{number_text(max(width - 2, 1))}" height="18" '
+                        f'rx="3" class="fill {state}"/>'
+                        + (text_at(x + 8, y + 17.5, str(amount), "start", f"on {state}") if width >= 24 else "") + "</g>")
+            x += width
+    names = f"{len(metrics)} metrics, {total} repositories; the counts are in the table below the chart."
+    return "Repositories by position", "Each bar is all your measured repositories.", \
+        svg(number, CHART_WIDTH, top + ROW * len(metrics) + 8, "Repositories by position", names, body), \
+        ["below", "middle", "above", "rest"]
+
+
+def facts_chart(portfolio, facts, number):
+    """The share of the user's repositories with each practice file, beside the benchmark's share."""
+    total = len(portfolio.repositories)
+    scale = Scale([1], "share")
+    top, bottom = 12, 12 + ROW * len(facts)
+    body = list(axis(scale, top, bottom))
+    for i, m in enumerate(facts):
+        y = top + ROW * i + ROW / 2
+        having = sum(e["value"] for _, e in portfolio.entries(m["id"]))
+        body.append(text_at(LABEL_WIDTH, y + 4, m["name"], "end", "name"))
+        if against_cohort(m):
+            figure = against_cohort(m)["figure"]
+            x, share = scale(figure), shown(figure, m["unit"])
+            body.append(f'<g><title>{xml(m["name"])}: {share} of benchmark repositories</title><line '
+                        f'x1="{number_text(x)}" x2="{number_text(x)}" y1="{number_text(y - 9)}" '
+                        f'y2="{number_text(y + 9)}" class="reference"/></g>')
+        body.append(mark(scale(having / total), y, "value", f"{m['name']}: {having} of {total} of your repositories"))
+        body.append(text_at(CHART_WIDTH, y + 4, f"{having} of {total}", "end", "value"))
+    return "Practice files present", "Dot: the share of your repositories. Upright line: the benchmark's share.", \
+        svg(number, CHART_WIDTH, bottom + 26, "Practice files present",
+            f"{len(facts)} kinds of file, as a share of {total} repositories and of the benchmark's.", body), []
 
 
 def to_markdown(blocks):
@@ -1482,37 +2256,184 @@ def to_markdown(blocks):
             out.append("\n".join("| " + " | ".join(line) + " |" for line in lines))
         elif kind == "list":
             out.append("\n".join(f"- {escape(item)}" for item in content))
+        elif kind == "tiles":
+            out.append("\n".join(f"- {escape(label)}: {escape(value)}" for label, value in content))
+        elif kind == "heat":
+            header, rows = heat_rows(content)
+            out.append(to_markdown([("table", (header, [[row[0], *(words for _, words in row[1:])] for row in rows])),
+                                    ("p", HEAT_KEY)]).rstrip("\n"))
+        elif kind == "chart":
+            out.append(to_markdown([("table", content[1])]).rstrip("\n"))
+        elif kind == "section":
+            out.append(to_markdown([("h3", content[0]), *content[1]]).rstrip("\n"))
+        elif kind == "contact":
+            out.append(f"---\n\n## {CONTACT_TITLE}\n\n{CONTACT_TEXT}\n\n[Contact Sparkey]({CONTACT_PAGE}) or write to "
+                       f"[{CONTACT_EMAIL}](mailto:{CONTACT_EMAIL}).")
+        elif kind == "notice":
+            out.append(f"> {escape(content)}")
         else:
-            out.append({"h1": "# ", "h2": "## ", "h3": "### ", "p": ""}[kind] + escape(content))
+            out.append((f"{'#' * int(kind[1])} " if kind != "p" else "") + escape(content))
     return "\n\n".join(out) + "\n"
 
 
-STYLE = """body{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1c2024;
-background:#fff}table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:14px}th,td{border:1px solid #d5d9de;
-padding:.4rem .6rem;text-align:left;vertical-align:top}th{background:#f3f5f7}h2{margin-top:2.5rem;border-bottom:1px solid
-#d5d9de}div{overflow-x:auto}@media(prefers-color-scheme:dark){body{background:#16181b;color:#e4e7ea}th{background:#22262a}
-th,td,h2{border-color:#3a4047}}"""
+HEAT_NOTE = "\u25cb not placed, \u2013 not computed. A value without a sign has no quartiles to place it on."
+HEAT_KEY = f"\u25bc below p25, \u25cf within the middle half, \u25b2 above p75, {HEAT_NOTE}"
+
+
+def heat_rows(portfolio):
+    """Header and rows of the overview: each cell is its state and its text."""
+    rows = []
+    for repository, cells in zip(portfolio.repositories, portfolio.cells):
+        row = [repository["repository"]]
+        for m in portfolio.figures:
+            entry = cells.get(m["id"])
+            state = state_of(entry)
+            value = "" if state == "none" else shown(middle(entry["value"]), m["unit"])
+            row.append((state, f"{STATES[state][0]} {value}".strip()))
+        rows.append(row)
+    return ["Repository", *(SHORT_NAMES.get(m["id"], m["name"]) for m in portfolio.figures)], rows
+
+
+STYLE = """
+:root{color-scheme:light dark;--page:#f7f8f9;--surface:#fff;--ink:#191919;--ink2:#5c6166;--line:#e3e5e8;--axis:#c2c5c9;
+--band:#e9ebee;--below:#2370cd;--middle:#8b9097;--above:#f47230;--rest:#e6e8eb;--on-below:#fff;--on-middle:#0b0b0b;
+--on-above:#0b0b0b;--on-rest:#5c6166;--tint-below:#d6e8fd;--tint-middle:#eceef0;--tint-above:#fde3d5;--accent:#191919;
+--on-accent:#fff}
+@media(prefers-color-scheme:dark){:root{--page:#0e0f10;--surface:#191919;--ink:#efefef;--ink2:#a3a7ab;--line:#303336;
+--axis:#474b4f;--band:#2a2d30;--below:#338ced;--middle:#8b9097;--above:#e76624;--rest:#33373b;--on-below:#0b0b0b;
+--on-middle:#0b0b0b;--on-above:#0b0b0b;--on-rest:#a3a7ab;--tint-below:#173a63;--tint-middle:#303336;--tint-above:#5c2f16;
+--accent:#efefef;--on-accent:#191919}}
+*{box-sizing:border-box}
+body{font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--page);margin:0}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:28px;line-height:1.25;margin:0 0 16px;letter-spacing:-.01em}
+h2{font-size:21px;margin:48px 0 12px}h3{font-size:16px;margin:28px 0 10px}h4,h5{font-size:14px;margin:22px 0 8px}
+p{max-width:80ch;margin:0 0 12px}li{max-width:90ch;margin:4px 0}p,li{overflow-wrap:anywhere}ul{padding-left:20px}
+code{font:.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.notice{border-left:3px solid var(--axis);padding:6px 14px;color:var(--ink2);margin:0 0 24px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:0 0 8px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.tile span{display:block;color:var(--ink2);font-size:13px}.tile b{font-size:22px;font-weight:600}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--ink2)}
+.heat th,.heat td{text-align:right;padding:7px 6px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.heat thead th{white-space:normal;vertical-align:bottom;line-height:1.25}
+.heat th:first-child{text-align:left;position:sticky;left:0;background:var(--surface);color:var(--ink);min-width:210px;
+max-width:300px;overflow-wrap:break-word;white-space:normal}.heat code{overflow-wrap:break-word;font-size:12px}
+.heat .below{background:var(--tint-below)}.heat .middle{background:var(--tint-middle)}
+.heat .above{background:var(--tint-above)}.heat .none{color:var(--ink2)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--ink2);margin:8px 0}
+.key span{display:inline-flex;align-items:center;gap:6px}.key svg{width:14px;height:14px}
+figure{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:0 0 16px;padding:18px 20px 12px;
+break-inside:avoid}
+figcaption b{font-size:15px;font-weight:600;display:block}figcaption{color:var(--ink2);font-size:13px;margin-bottom:10px}
+figcaption b{color:var(--ink)}
+figure .plot{overflow-x:auto}figure .plot>svg{display:block;width:100%;min-width:720px;height:auto}
+svg text{font-size:12.5px;fill:var(--ink2)}svg .name,svg .value{fill:var(--ink)}svg .value,svg .tick{
+font-variant-numeric:tabular-nums}
+.grid{stroke:var(--line);stroke-width:1}.band{fill:var(--band)}
+.median,.reference{stroke:var(--ink2);stroke-width:1.5}.median{stroke-dasharray:6 4}.reference{stroke-width:2.5}
+.spread{stroke:var(--axis);stroke-width:2;stroke-linecap:round}.hit{fill:transparent}
+.mark{stroke:var(--surface);stroke-width:2;paint-order:stroke}.mark.value,.mark.none{fill:var(--ink)}
+.mark.withheld{fill:var(--surface);stroke:var(--ink);stroke-width:1.75}svg .edge{fill:var(--ink);font-weight:600}
+.mark.below,.fill.below{fill:var(--below)}.mark.middle,.fill.middle{fill:var(--middle)}
+.mark.above,.fill.above{fill:var(--above)}.fill.rest{fill:var(--rest)}
+svg .on{font-weight:600}svg .on.below{fill:var(--on-below)}svg .on.middle{fill:var(--on-middle)}
+svg .on.above{fill:var(--on-above)}svg .on.rest{fill:var(--on-rest)}
+details{margin:8px 0}summary{cursor:pointer}figure summary{font-size:13px;color:var(--ink2)}
+details.repository{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 18px}
+details.repository>summary{font-weight:600}
+.contact{margin-top:64px;border-top:1px solid var(--axis);padding-top:36px}
+.contact h2{margin-top:0}.contact a{display:inline-block;margin:8px 12px 0 0;padding:10px 18px;border-radius:8px;
+border:1px solid var(--accent);color:var(--ink);text-decoration:none;font-weight:600}
+.contact a.main{background:var(--accent);color:var(--on-accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--below);outline-offset:2px}
+@media print{:root{--page:#fff}main{max-width:none;padding:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@page{size:landscape;margin:12mm}details::details-content{content-visibility:visible;block-size:auto}.data{display:none}
+.scroll,.plot{overflow:visible}figure .plot>svg{min-width:0}h2,h3,h4,h5{break-after:avoid}
+.heat th,.heat td{font-size:10px;padding:5px 4px}.heat th:first-child{min-width:150px}}
+"""
+
+
+def key_html(states):
+    """The legend: the shape, its colour and its words."""
+    parts = []
+    for state in states:
+        if state == "rest":
+            shape = '<rect x="1" y="1" width="12" height="12" rx="3" class="fill rest"/>'
+            words = "not placed or not computed"
+        else:
+            shape, words = mark(7, 7, state, STATES[state][1]), STATES[state][1]
+        parts.append(f'<span><svg viewBox="0 0 14 14" aria-hidden="true">{shape}</svg>{words}</span>')
+    return f'<div class="key">{"".join(parts)}</div>' if parts else ""
 
 
 def to_html(blocks):
+    """One self-contained page: inline styles and drawings, no script and nothing to load. The content security
+    policy in it makes a browser refuse any request, should something ever slip in."""
+    numbers = iter(range(1, 1_000_000))
+
     def escape(text):
         return render(text, html.escape, lambda t: f"<code>{html.escape(t)}</code>")
 
-    out = []
-    for kind, content in blocks:
-        if kind == "table":
-            header, rows = content
-            out.append("<div><table><thead><tr>" + "".join(f"<th>{escape(c)}</th>" for c in header) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in row) + "</tr>" for row in rows)
-                       + "</tbody></table></div>")
-        elif kind == "list":
-            out.append("<ul>" + "".join(f"<li>{escape(item)}</li>" for item in content) + "</ul>")
-        else:
-            out.append(f"<{kind}>{escape(content)}</{kind}>")
+    def table(header, rows):
+        return ('<div class="scroll"><table><thead><tr>' + "".join(f'<th scope="col">{escape(c)}</th>' for c in header)
+                + "</tr></thead><tbody>"
+                + "".join("<tr>" + "".join(f"<td>{escape(c)}</td>" for c in row) + "</tr>" for row in rows)
+                + "</tbody></table></div>")
+
+    def heat(portfolio):
+        header, rows = heat_rows(portfolio)
+        return (key_html(["below", "middle", "above"])
+                + '<div class="scroll"><table class="heat"><thead><tr>'
+                + "".join(f'<th scope="col">{escape(c)}</th>' for c in header) + "</tr></thead><tbody>"
+                + "".join(f'<tr><th scope="row">{escape(row[0])}</th>' + "".join(
+                    f'<td class="{state}" title="{STATES[state][1]}">{escape(words)}</td>' for state, words in row[1:])
+                    + "</tr>" for row in rows)
+                + f"</tbody></table></div><p>{escape(HEAT_NOTE)}</p>")
+
+    def chart(draw, content, is_open):
+        title, subtitle, drawing, states = draw(next(numbers))
+        figure = (f'<div class="plot">{drawing}</div>{key_html(states)}<details class="data"><summary>Table</summary>'
+                  f"{table(*content)}</details>")
+        caption = f"<figcaption><b>{escape(title)}</b>{escape(subtitle)}</figcaption>"
+        if not is_open:
+            figure = f"<details><summary>Show the chart ({len(content[1]) - 1} repositories)</summary>{figure}</details>"
+        return f"<figure>{caption}{figure}</figure>"
+
+    def convert(content_blocks):
+        for kind, content in content_blocks:
+            if kind == "table":
+                yield table(*content)
+            elif kind == "list":
+                yield "<ul>" + "".join(f"<li>{escape(item)}</li>" for item in content) + "</ul>"
+            elif kind == "tiles":
+                yield '<div class="tiles">' + "".join(
+                    f'<div class="tile"><span>{escape(label)}</span><b>{escape(value)}</b></div>'
+                    for label, value in content) + "</div>"
+            elif kind == "heat":
+                yield heat(content)
+            elif kind == "chart":
+                yield chart(*content)
+            elif kind == "section":
+                yield (f'<details class="repository"><summary>{escape(content[0])}</summary>'
+                       + "\n".join(convert(content[1])) + "</details>")
+            elif kind == "notice":
+                yield f'<p class="notice">{escape(content)}</p>'
+            elif kind == "contact":
+                yield (f'<section class="contact"><h2>{CONTACT_TITLE}</h2><p>{CONTACT_TEXT}</p>'
+                       f'<a class="main" href="{CONTACT_PAGE}" rel="noreferrer">Contact Sparkey</a>'
+                       f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a></section>')
+            else:
+                yield f"<{kind}>{escape(content)}</{kind}>"
+
     return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f"<title>Repository comparison with the open SDLC benchmark</title><style>{STYLE}</style></head><body>\n"
-            + "\n".join(out) + "\n</body></html>\n")
+            "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">"
+            '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">'
+            f"<title>Repository comparison with the open SDLC benchmark</title><style>{STYLE}</style></head><body><main>\n"
+            + "\n".join(convert(blocks)) + "\n</main></body></html>\n")
 
 
 # --- command line ---------------------------------------------------------------------------------
@@ -1542,7 +2463,9 @@ def parse_arguments(argv):
                         help="only say what would be measured and which hosts would be contacted; contacts nothing")
     parser.add_argument("--out", metavar="FILE", help="write the report to this file, best kept outside the "
                                                       "repositories; never through a link (default: print it)")
-    parser.add_argument("--format", choices=("md", "html", "json"), default="md", help="report format (default: md)")
+    parser.add_argument("--format", choices=("md", "html", "json"),
+                        help="report format (default: by the ending of --out, else html with charts for several "
+                             "repositories and md for one)")
     parser.add_argument("--no-pull-requests", action="store_true", help="do not use gh; code metrics only")
     parser.add_argument("--github-host", type=str.lower, metavar="HOST",
                         help="also let gh read pull requests from this GitHub Enterprise host, when it is the host of "
@@ -1557,49 +2480,77 @@ def parse_arguments(argv):
     parser.add_argument("--stars", type=int, metavar="N", help="star count, to pick the benchmark's star group")
     parser.add_argument("--offline-benchmark", metavar="DIR",
                         help="read the benchmark files from this copy of the API's v1 folder; no request is made")
-    return parser.parse_args(argv)
+    parser.add_argument("--repository-seconds", type=positive, default=900, metavar="N",
+                        help="time budget of each repository; what is not measured by then is listed (default: 900)")
+    parser.add_argument("--jobs", type=positive, default=min(4, os.cpu_count() or 1), metavar="N",
+                        help="repositories measured at the same time (default: 4, or the number of processors if lower)")
+    found = parser.add_argument_group("finding repositories")
+    found.add_argument("--discover", nargs="*", metavar="ROOT",
+                       help="find the git clones below these folders (default: the current one) and measure them all")
+    found.add_argument("--max-depth", type=positive, default=4, metavar="N",
+                       help="folder levels to search below each ROOT (default: 4)")
+    found.add_argument("--max-repositories", type=positive, default=50, metavar="N",
+                       help="most repositories to measure, the most recently used first (default: 50)")
+    found.add_argument("--discover-seconds", type=positive, default=60, metavar="N",
+                       help="time limit of the search (default: 60)")
+    found.add_argument("--include", action="append", metavar="GLOB",
+                       help="only repositories whose folder path, folder name or owner/name matches; repeatable")
+    found.add_argument("--exclude", action="append", metavar="GLOB", help="leave out those that match; repeatable")
+    found.add_argument("--only-remote-host", type=str.lower, metavar="HOST",
+                       help="only repositories whose remote is on this host")
+    found.add_argument("--min-commits", type=positive, default=1, metavar="N",
+                       help="only repositories with at least this many commits")
+    args = parser.parse_args(argv)
+    if args.discover is not None and args.paths:
+        parser.error("give either PATHs or --discover")
+    return args
 
 
-def network_lines(repositories, args):
-    """Which hosts a run contacts, and for what."""
+def report_format(args, number):
+    ending = os.path.splitext(args.out or "")[1].lower().lstrip(".")
+    guess = {"md": "md", "html": "html", "htm": "html", "json": "json"}.get(ending)
+    return args.format or guess or ("html" if number > 1 or args.discover is not None else "md")
+
+
+def network_lines(args, github):
+    """Which hosts a run contacts, and for what. ``github`` is the sentence about the GitHub CLI."""
     lines = []
     if args.offline_benchmark:
         lines.append("Network: this script makes no request (--offline-benchmark).")
     else:
         proxy = ", through the HTTPS proxy your environment sets" if urllib.request.getproxies().get("https") else ""
         lines.append(f"Network: this script contacts {BENCHMARK_HOST} only, to download public benchmark files{proxy}.")
-    hosts = sorted({r.remote[0] for r in repositories if r.git and not r.no_gh})
-    lines.append(f"GitHub CLI: your own gh reads pull requests from {', '.join(hosts)} (--no-pull-requests to skip)."
-                 if hosts else "GitHub CLI: not used.")
+    lines.append(f"GitHub CLI: {github}")
     lines.append("Nothing about your repositories is sent to the benchmark.")
     return lines
 
 
 class Repository:
-    """One PATH: opened, or with the reason it could not be."""
+    """One folder: opened, or with the reason it could not be."""
 
-    def __init__(self, path, args, programs, signed_in):
-        self.label = os.path.basename(os.path.abspath(path)) or "repository"
+    def __init__(self, path, programs):
+        self.path = os.path.abspath(path)
+        self.label = os.path.basename(self.path) or "repository"
         self.git = self.remote = self.error = self.no_gh = None
         try:
             git = Git(path, programs)
             self.remote = git.remote()
             self.label = self.remote[1] if self.remote else self.label
-            self.no_gh = why_not_gh(self.remote, args, programs, signed_in)
             self.git = git
         except Exception as error:  # reported for this repository; the others are still measured
             self.error = failure(error)
 
-    def plan(self, args):
-        if self.git:
-            try:
-                ref, commit, _ = self.git.resolve(args.ref)
-            except Exception as error:
-                self.error = failure(error)
-        if self.error:
-            return f"{quoted(self.label)}: cannot be measured: {self.error}"
-        pulls = f"no pull requests: {self.no_gh}" if self.no_gh else f"pull requests from {self.remote[0]} through gh"
-        return f"{quoted(self.label)}: code metrics at {quoted(ref)}, commit {commit[:12]}; {pulls}"
+
+def tell_apart(repositories):
+    """Clones of one remote get their folder added to the name."""
+    labels = [r.label for r in repositories]
+    for repository in repositories:
+        if labels.count(repository.label) > 1:
+            repository.label += f" ({os.path.basename(repository.path)})"
+    labels = [r.label for r in repositories]
+    for i, repository in enumerate(repositories):
+        if labels.count(labels[i]) > 1:
+            repository.label += f" #{labels[:i + 1].count(labels[i])}"
 
 
 def failure(error):
@@ -1634,6 +2585,7 @@ def write_report(path, folders, text):
     target = check_target(path, folders)
     temporary = f"{target}.{secrets.token_hex(8)}.tmp"
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    Children.unfinished = temporary
     try:
         with os.fdopen(os.open(temporary, flags, 0o600), "wb") as handle:
             handle.write(text.encode("utf-8"))
@@ -1644,84 +2596,169 @@ def write_report(path, folders, text):
         except OSError:
             pass
         raise CompareError(f"could not write the report: {error}") from None
+    finally:
+        Children.unfinished = None
 
 
 def main(argv=None, now=None):
     args = parse_arguments(argv)
     now = (now or datetime.now(timezone.utc)).replace(microsecond=0)
-    paths = args.paths or ["."]
-    folders = [enclosing_repository(p) for p in paths]
-    programs = Programs(folders)
-    if not programs.git:
-        log("error: git was not found (programs inside the repositories or the current folder are not used)")
-        return 2
-    signed_in = {}
-    repositories = [Repository(p, args, programs, signed_in) for p in paths]
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        try:
+            return run(args, now, pool)
+        except CompareError as error:
+            log(f"error: {error}")
+            return 2
+        finally:
+            pool.shutdown(wait=True, cancel_futures=True)
+
+
+def run(args, now, pool):
     if args.plan:
-        for line in [*(r.plan(args) for r in repositories), *network_lines(repositories, args),
-                     "Report: " + (f"written to {args.out}" if args.out else "printed")
-                     + ". This was only the plan: nothing was contacted or measured."]:
-            print(clean(unquoted(line)))
-        return 1 if any(r.error for r in repositories) else 0
-    analysis = None
-    try:
-        if args.out:
-            check_target(args.out, folders)
-        for line in network_lines(repositories, args):
-            log(line)
-        benchmark = Benchmark(args.cohort, args.offline_benchmark)
-        analysis = Analysis(programs, folders)
-        measured = []
-        for repository in repositories:
-            if repository.git:
-                log(f"Measuring {quoted(repository.label)}")
-                started = time.monotonic()
-                repository.git.timeout = benchmark.limits["git_timeout_seconds"]
-                try:
-                    measured.append(measure(repository.git, repository.label, repository.remote, repository.no_gh,
-                                            args, benchmark, now, analysis))
-                    log(f"  done in {time.monotonic() - started:.1f} s")
-                    continue
-                except Exception as error:  # reported for this repository; the others are still measured
-                    repository.error = failure(error)
-            log(f"  {quoted(repository.label)}: not measured: {repository.error}")
-            measured.append({"repository": quoted(repository.label), "error": repository.error})
-        text = write_text(args, benchmark, measured, now, analysis)
-        if args.out:
-            write_report(args.out, folders, text)
-            log(f"Report written to {args.out}")
-        else:
-            sys.stdout.buffer.write(text.encode("utf-8"))
-            sys.stdout.flush()
-    except CompareError as error:
-        log(f"error: {error}")
-        return 2
-    finally:
-        if analysis:
-            analysis.close()
-    return 1 if any(r.error for r in repositories) else 0
+        return show_plan(args)
+    left_out, discovery_notes, kept, search = [], [], [], None
+    if args.discover is not None:
+        search, kept, left_out = discover(args)
+        # A report must not go through a link that any of the searched folders could have planted.
+        folders = [*search.roots, *search.paths, *(path for path, _ in search.skipped)]
+        discovery_notes = search.notes
+    else:
+        folders = [enclosing_repository(p) for p in args.paths or ["."]]
+    if args.out:
+        check_target(args.out, folders)
+    programs = Programs(search.paths if search else folders)
+    if not programs.git:
+        raise CompareError("git was not found (programs inside the repositories or the current folder are not used)")
+    if search:
+        repositories, more = open_discovered(kept, search, programs, args, now, pool)
+        left_out = sorted(left_out + more)
+    else:
+        repositories = [Repository(p, programs) for p in args.paths or ["."]]
+    if not repositories:
+        raise CompareError("no repository to measure was found" + "".join(
+            f"\n  left out: {name}: {reason}" for name, reason in left_out[:20]))
+    signed_in = {}
+    for repository in repositories:
+        if repository.git:
+            repository.no_gh = why_not_gh(repository.remote, args, programs, signed_in)
+    tell_apart(repositories)
+    hosts = sorted({r.remote[0] for r in repositories if r.git and not r.no_gh})
+    for line in network_lines(args, f"your own gh reads pull requests from {', '.join(hosts)} (--no-pull-requests to "
+                                    "skip)." if hosts else "not used."):
+        log(line)
+    benchmark = Benchmark(args.cohort, args.offline_benchmark)
+    rate_limit, versions = RateLimit(), []
 
+    def measure_one(repository):
+        started = time.monotonic()
+        analysis = None
+        if repository.git:
+            git = repository.git
+            git.timeout = benchmark.limits["git_timeout_seconds"]
+            git.deadline = started + args.repository_seconds
+            try:
+                analysis = Analysis(programs, [r.path for r in repositories])
+                versions.append(analysis.lizard)
+                measured = measure(git, repository.label, repository.remote, repository.no_gh, args, benchmark, now,
+                                   analysis, rate_limit)
+                log(f"{quoted(repository.label)}: measured in {time.monotonic() - started:.1f} s")
+                return measured
+            except Exception as error:  # reported for this repository; the others are still measured
+                repository.error = failure(error)
+            finally:
+                if analysis:
+                    analysis.close()
+        log(f"{quoted(repository.label)}: not measured: {repository.error}")
+        return {"repository": quoted(repository.label), "error": repository.error}
 
-def write_text(args, benchmark, repositories, now, analysis):
-    """The report in the chosen format."""
-    files = [*BENCHMARK_FILES.values(), COHORT_FILE.format(benchmark.cohort)]
+    log(f"Measuring {len(repositories)} " + ("repository" if len(repositories) == 1 else "repositories"))
+    measured = list(pool.map(measure_one, repositories))
     report = {
         "tool": "compare_repository.py", "tool_version": VERSION, "generated_at": now.isoformat(),
         "benchmark": {"edition": benchmark.manifest["edition"], "cohort": benchmark.cohort,
-                      "categories": benchmark.metrics["categories"], "files": [f"{API}/{path}" for path in files]},
-        "repositories": repositories,
-        "method_notes": method_notes(benchmark, analysis.lizard, None if args.no_pull_requests else args.since),
+                      "categories": benchmark.metrics["categories"],
+                      "files": [f"{API}/{path}" for path in
+                                (*BENCHMARK_FILES.values(), COHORT_FILE.format(benchmark.cohort))]},
+        "repositories": measured, "left_out": [list(item) for item in left_out], "discovery_notes": discovery_notes,
+        "method_notes": method_notes(benchmark, next(filter(None, versions), None),
+                                     None if args.no_pull_requests else args.since),
         "limits": LIMITS,
-        "citation": f"Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, cohort {benchmark.cohort}, "
-                    f"edition {benchmark.manifest['edition']}. {PAGE}. Licence: CC BY 4.0.",
+        "citation": f"Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark. {PAGE}. Licence: CC BY 4.0.",
     }
-    if args.format == "json":
+    text = write_text(report, report_format(args, len(repositories)))
+    if args.out:
+        write_report(args.out, folders, text)
+        log(f"Report written to {quoted(args.out)}")
+    else:
+        sys.stdout.buffer.write(text.encode("utf-8"))
+        sys.stdout.flush()
+    if len(repositories) > 1:
+        portfolio = Portfolio(report)
+        for line in [f"Measured {len(portfolio.repositories)} of {len(repositories)} repositories.",
+                     *portfolio.standing_out()]:
+            log(line)
+    log(f"{CONTACT_TITLE} {CONTACT_PAGE} or {CONTACT_EMAIL}")
+    return 1 if any(r.error for r in repositories) else 0
+
+
+def show_plan(args):
+    """What a run would do, from file names, sizes, dates and small text files. No program runs, not even git."""
+    lines, left_out, notes, problems = [], [], [], 0
+    if args.discover is not None:
+        search, clones, left_out = discover(args)
+        notes = [*search.notes, f"The run itself also leaves out clones with no commit, with a first commit less than "
+                                f"{NEW_REPOSITORY_DAYS} days old, or under --min-commits; telling needs git."]
+        lines.append(f"Found {count(len(clones), 'clone')} to measure.")
+    else:
+        clones = []
+        for path in args.paths or ["."]:
+            files = GitFiles(enclosing_repository(path))
+            if files.usable():
+                clones.append(files)
+            else:
+                problems += 1
+                lines.append(f"{quoted(os.path.abspath(path))}: cannot be measured: no repository found there.")
+    programs = Programs([files.path for files in clones])
+    hosts = {}
+    for files in clones:
+        remote = files.remote()
+        pulls = why_not_read(remote, args, programs)
+        if not pulls:
+            hosts[remote[0]] = hosts.get(remote[0], 0) + 1
+        used = files.last_used()
+        when = f", last used {datetime.fromtimestamp(used, timezone.utc).date()}" if used else ""
+        lines.append(f"{quoted(remote[1] if remote else os.path.basename(files.path))} in {quoted(files.path)}{when}: "
+                     "code metrics; " + (f"no pull requests: {pulls}." if pulls else
+                                         f"pull requests from {remote[0]} if gh is signed in there."))
+    lines += [f"Left out: {name}: {reason}." for name, reason in left_out] + notes
+    lines += network_lines(args, f"pull requests would be read from {', '.join(sorted(hosts))} by your own gh, if it is "
+                                 "signed in there (--no-pull-requests to skip)." if hosts else "not used.")
+    if clones:
+        lines.append(f"Estimated time: {estimate(clones, sum(hosts.values()), args)}, a rough guess from the size of the "
+                     "clones" + (" and the most pull requests that may be read." if hosts else "."))
+    lines.append(f"Report: {report_format(args, len(clones))}, "
+                 + (f"written to {quoted(args.out)}." if args.out else "printed."))
+    lines.append("This was only the plan. It read folder names, file sizes and dates, and the small text files in .git "
+                 "that name each clone's history folder and remote. It ran no program, contacted nothing and measured "
+                 "nothing.")
+    for line in lines:
+        print(for_terminal(line))
+    return 1 if problems else 0
+
+
+def write_text(report, chosen):
+    """The report in the chosen format."""
+    if chosen == "json":
         return json.dumps(unquoted(report), indent=2) + "\n"
-    return (to_html if args.format == "html" else to_markdown)(build_blocks(report))
+    blocks = build_blocks(report, charts=chosen == "html")
+    return to_html(blocks) if chosen == "html" else to_markdown(blocks)
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == [WORKER_OPTION]:
         analysis_worker()
     else:
+        for name in ("SIGINT", "SIGTERM", "SIGHUP"):
+            if hasattr(signal, name):
+                signal.signal(getattr(signal, name), Children.stop_all)
         sys.exit(main())

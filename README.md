@@ -159,7 +159,7 @@ for row in cohort["whole_period"]:
         merged = row["metric_samples"]["cycle_time_hours"]
         print(f"{row['author_class']:>11}: median {cycle['p50']:6.2f} h (p25 {cycle['p25']}, p75 {cycle['p75']}), "
               f"{merged['rows']:,} merged PRs in {merged['repositories']:,} repos")
-print("Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0")
+print("Source: Sparkey AI SDLC Benchmark, CC BY 4.0")
 ```
 
 <!-- answer-question-output:start -->
@@ -167,7 +167,7 @@ print("Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0")
       human: median   5.72 h (p25 0.61, p75 46.73), 382,390 merged PRs in 1,239 repos
 ai_assisted: median   3.55 h (p25 0.42, p75 34.69), 75,739 merged PRs in 1,069 repos
       agent: median   1.70 h (p25 0.44, p75 15.89), 16,781 merged PRs in 692 repos
-Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0
+Source: Sparkey AI SDLC Benchmark, CC BY 4.0
 ```
 <!-- answer-question-output:end -->
 
@@ -185,14 +185,14 @@ Link the file you read, so the figure can be traced. [`CITATION.cff`](CITATION.c
 
 The skill includes a script that measures your own git repositories on your machine and reports where each figure falls against the benchmark's quartiles. It needs Python 3.9+ and git.
 
-To use it in Claude Code, install the plugin, then ask "compare this repository against the benchmark":
+To use it in Claude Code, install the plugin, then ask "compare this repository against the benchmark" or "compare all my repositories against the benchmark":
 
 ```bash
 claude plugin marketplace add Sparkey-AI/open-sdlc-benchmark
 claude plugin install sparkey-sdlc-benchmark@sparkey
 ```
 
-Or run the script yourself. `--plan` says what would be measured and which hosts would be contacted, and contacts nothing:
+Or run the script yourself. `--plan` says what would be measured and which hosts would be contacted. It runs no program and contacts nothing:
 
 ```bash
 git clone https://github.com/Sparkey-AI/open-sdlc-benchmark.git
@@ -200,11 +200,20 @@ python3 -E open-sdlc-benchmark/skills/sdlc-benchmark/scripts/compare_repository.
 python3 -E open-sdlc-benchmark/skills/sdlc-benchmark/scripts/compare_repository.py path/to/your/repository --out ~/benchmark-report.md
 ```
 
+To compare all your repositories, let the script find the clones below a folder. The report is one HTML file with charts that place every repository on the benchmark's quartiles. It needs no network to read.
+
+```bash
+python3 -E open-sdlc-benchmark/skills/sdlc-benchmark/scripts/compare_repository.py --discover ~/code --plan
+python3 -E open-sdlc-benchmark/skills/sdlc-benchmark/scripts/compare_repository.py --discover ~/code --out ~/benchmark-report.html
+```
+
+The search follows no links and leaves out hidden, system and dependency folders, and clones whose `.git` points outside the searched folders. The plan and the report list what was left out. `--include`, `--exclude`, `--only-remote-host`, `--min-commits`, `--max-depth` and `--max-repositories` narrow it; `--help` describes them.
+
 Keep `-E`: it stops Python from loading modules from a repository through variables such as `PYTHONPATH`. Write the report outside the repository.
 
 It covers rework and line survival, static test coverage, documentation and type annotations, knowledge concentration, and which practice files are present. It adds function complexity if the Python package `lizard` is installed, and pull-request metrics if the [GitHub CLI](https://cli.github.com/) is signed in. A metric it cannot measure the way the benchmark does is listed as not computed, with the reason.
 
-**Privacy.** The script sends nothing about your repositories to us. Its only requests are downloads of public benchmark files from `research.sparkey.ai`, through the HTTPS proxy if your environment sets one, and `--offline-benchmark` replaces them with a local copy. Pull requests are read by your own `gh` from the host of the repository's remote, github.com unless you pass `--github-host`; `--no-pull-requests` turns that off. The script runs no code from your repositories. If you ask an AI assistant to run it, that assistant reads the report. [The tests](tests/test_compare_repository.py) cover which requests are made, which hosts `gh` is pointed at, and that hooks, programs and Python modules planted in a repository are not run; run them with `python3 -m unittest`.
+**Privacy.** The script sends nothing about your repositories to us. Finding them reads only your file system. Its only requests are downloads of public benchmark files from `research.sparkey.ai`, through the HTTPS proxy if your environment sets one, and `--offline-benchmark` replaces them with a local copy. Pull requests are read by your own `gh` from the host of the repository's remote, github.com unless you pass `--github-host`; `--no-pull-requests` turns that off. The script runs no code from your repositories. If you ask an AI assistant to run it, that assistant reads the report. [The tests](tests/test_compare_repository.py) cover which requests are made, which hosts `gh` is pointed at, and that hooks, programs and Python modules planted in a repository are not run; run them with `python3 -m unittest`.
 
 Full instructions: [sparkey.ai/sdlc-benchmark/compare](https://sparkey.ai/sdlc-benchmark/compare/).
 
