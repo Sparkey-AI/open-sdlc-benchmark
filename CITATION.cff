@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: >-
-  If you use these figures, cite the benchmark and the cohort you used.
+  If you use these figures, cite the benchmark.
 type: dataset
 title: "SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark"
 abstract: >-

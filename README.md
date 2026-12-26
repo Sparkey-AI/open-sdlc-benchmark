@@ -176,7 +176,7 @@ Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0
 ### 5. Cite it
 
 ```text
-Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, cohort <cohort>. https://sparkey.ai/sdlc-benchmark/. Licence: CC BY 4.0.
+Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark. https://sparkey.ai/sdlc-benchmark/. Licence: CC BY 4.0.
 ```
 
 Link the file you read, so the figure can be traced. [`CITATION.cff`](CITATION.cff) holds the same reference for citation tools.

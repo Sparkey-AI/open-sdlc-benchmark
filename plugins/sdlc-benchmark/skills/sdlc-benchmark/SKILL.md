@@ -55,7 +55,7 @@ Full instructions: https://sparkey.ai/sdlc-benchmark/compare/
 
 ## How to cite
 
-Cite as: Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, cohort <cohort>. https://sparkey.ai/sdlc-benchmark/. Licence: CC BY 4.0. Link the specific file you read. The figures are derived from public repositories and from public datasets with their own licences; keep their attribution as described in `method.json`.
+Cite as: Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark. https://sparkey.ai/sdlc-benchmark/. Licence: CC BY 4.0. Link the specific file you read. The figures are derived from public repositories and from public datasets with their own licences; keep their attribution as described in `method.json`.
 
 ## Limits to state
 
