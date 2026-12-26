@@ -39,11 +39,20 @@ GET {{api}}/v1/benchmark/agents.json
 ### Coding-agent session and token usage from public session datasets
 GET {{api}}/v1/benchmark/sessions.json
 
-### Sampled repositories with per-repository summaries (about 2 MB)
+### Sampled repositories with per-repository summaries (about 3 MB)
 GET {{api}}/v1/benchmark/repositories.json
 
 ### Monthly series per repository (about 4 MB)
 GET {{api}}/v1/benchmark/repository_months.json
+
+### Recent editions with a summary and headline figures each
+GET {{api}}/v1/benchmark/editions.json
+
+### Pull-request delivery metrics per primary language of the repository
+GET {{api}}/v1/benchmark/languages.json
+
+### Published file benchmark/repository_inspection.json
+GET {{api}}/v1/benchmark/repository_inspection.json
 # <!-- requests-files:end -->
 
 ### Keyword search over the website and the benchmark definitions (Markdown)

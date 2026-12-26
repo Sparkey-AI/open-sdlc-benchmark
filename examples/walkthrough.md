@@ -1,6 +1,6 @@
 # Three questions, answered from the API
 
-Each answer is one `curl` command piped to [`jq`](https://jqlang.org/). The output under each command is what it printed on <!-- walkthrough-date:start -->2026-12-25<!-- walkthrough-date:end --> for edition <!-- walkthrough-edition:start -->2026-12-25<!-- walkthrough-edition:end -->; run it again for the current edition. All figures describe the sampled public GitHub repositories (see the [method](https://research.sparkey.ai/v1/benchmark/method.json)).
+Each answer is one `curl` command piped to [`jq`](https://jqlang.org/). The output under each command is what it printed on <!-- walkthrough-date:start -->2026-12-26<!-- walkthrough-date:end --> for edition <!-- walkthrough-edition:start -->2026-12-26<!-- walkthrough-edition:end -->; run it again for the current edition. All figures describe the sampled public GitHub repositories (see the [method](https://research.sparkey.ai/v1/benchmark/method.json)).
 
 ## 1. How long do pull requests wait for their first review, by who wrote them?
 
@@ -11,11 +11,11 @@ curl -s https://research.sparkey.ai/v1/benchmark/cohorts/all.json \
 
 <!-- walkthrough-review-output:start -->
 ```text
-human	5.71	219213
-ai_assisted	16.97	25237
-agent	1.84	6157
-bot	5.47	34248
-any	6.44	284855
+human	5.39	236955
+ai_assisted	14.58	30210
+agent	1.8	6944
+bot	5.88	37104
+any	6.08	311213
 ```
 <!-- walkthrough-review-output:end -->
 
@@ -30,12 +30,12 @@ curl -s https://research.sparkey.ai/v1/benchmark/agents.json \
 
 <!-- walkthrough-agents-output:start -->
 ```text
-copilot	0.3654	8211	629
-devin	0.2925	2089	36
-claude_code	0.2216	4656	215
-cursor	0.0823	1280	88
-codex	0.0343	834	68
-jules	0.004	98	15
+claude_code	0.392	8837	292
+copilot	0.2777	9040	676
+devin	0.2069	2158	42
+cursor	0.0917	1782	113
+codex	0.0282	987	83
+jules	0.0036	126	19
 ```
 <!-- walkthrough-agents-output:end -->
 
@@ -55,7 +55,7 @@ curl -s https://research.sparkey.ai/mcp \
 <!-- walkthrough-sessions-output:start -->
 ```json
 {
-  "edition": "2026-12-25",
+  "edition": "2026-12-26",
   "datasets": [
     {
       "dataset_name": "AgentLogs",
@@ -66,8 +66,8 @@ curl -s https://research.sparkey.ai/mcp \
           "rows": 635886
         },
         "linked_sample": {
-          "repositories": 552,
-          "rows": 6215
+          "repositories": 572,
+          "rows": 6612
         },
         "metrics": {
           "tokens_per_session": {
@@ -76,10 +76,29 @@ curl -s https://research.sparkey.ai/mcp \
             "p75": 196194
           },
           "tokens_per_merged_pr": {
-            "p25": 47173,
-            "p50": 105582,
-            "p75": 235704
+            "p25": 46494,
+            "p50": 103877,
+            "p75": 233345
           }
+        }
+      }
+    },
+    {
+      "dataset_name": "SWE-chat",
+      "attribution": "SWE-chat dataset by Joachim Baumann, Vishakh Padmakumar, Xiang Li, John Yang, Diyi Yang and Sanmi Koyejo (SALT-NLP), \"SWE-chat: Real-World AI Coding Sessions in the Wild\", COLM 2026, arXiv:2604.20779, licensed under ODC-By. https://opendatacommons.org/licenses/by/1-0/",
+      "cell": {
+        "sample": {
+          "repositories": 704,
+          "rows": 17407
+        },
+        "linked_sample": null,
+        "metrics": {
+          "tokens_per_session": {
+            "p25": 6232,
+            "p50": 25974,
+            "p75": 100200
+          },
+          "tokens_per_merged_pr": null
         }
       }
     }
