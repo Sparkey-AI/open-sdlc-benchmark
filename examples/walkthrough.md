@@ -11,11 +11,11 @@ curl -s https://research.sparkey.ai/v1/benchmark/cohorts/all.json \
 
 <!-- walkthrough-review-output:start -->
 ```text
-human	5.39	236955
-ai_assisted	14.58	30210
-agent	1.8	6944
-bot	5.88	37104
-any	6.08	311213
+human	5.39	236954
+ai_assisted	13.43	30240
+agent	1.95	6942
+bot	5.88	37111
+any	6.08	311247
 ```
 <!-- walkthrough-review-output:end -->
 
@@ -30,12 +30,12 @@ curl -s https://research.sparkey.ai/v1/benchmark/agents.json \
 
 <!-- walkthrough-agents-output:start -->
 ```text
-claude_code	0.392	8837	292
-copilot	0.2777	9040	676
-devin	0.2069	2158	42
-cursor	0.0917	1782	113
-codex	0.0282	987	83
-jules	0.0036	126	19
+claude_code	0.4364	8840	292
+copilot	0.3087	9040	676
+devin	0.1176	2158	42
+cursor	0.1021	1783	114
+codex	0.0313	987	83
+jules	0.004	126	19
 ```
 <!-- walkthrough-agents-output:end -->
 
