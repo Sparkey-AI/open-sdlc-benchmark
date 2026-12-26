@@ -11,13 +11,13 @@ metadata:
 
 # SDLC and AI coding agent benchmark
 
-Sparkey AI publishes an open benchmark of software delivery metrics and AI coding agent usage. It is computed only from public open-source repositories and public datasets, covers activity from 2025-01-01, and is refreshed daily. Use it when a user asks how software delivery or AI coding agent usage looks across open source, or wants a reference point to compare their own numbers with.
+Sparkey AI publishes an open benchmark of software delivery metrics and AI coding agent usage. It is computed only from public open-source repositories and public datasets, covers activity from <!-- date-floor:start -->2025-01-01<!-- date-floor:end -->, and is refreshed daily. Use it when a user asks how software delivery or AI coding agent usage looks across open source, or wants a reference point to compare their own numbers with.
 
 ## Three ways to the same data
 
-- **MCP server** (streamable HTTP, read-only, no auth): `https://research.sparkey.ai/mcp`, listed in the official MCP Registry as `ai.sparkey/research-benchmark`. If its tools are available, use them in place of fetching files: start with `get_benchmark_overview`, use `list_metrics` for definitions, then `get_cohort_benchmark`, `get_agent_benchmark`, `get_session_benchmark` or `find_repositories` for figures, `get_method` for the method and `search` to find a metric by keyword.
+- **MCP server** (streamable HTTP, read-only, no auth): `https://research.sparkey.ai/mcp`, listed in the official MCP Registry as `ai.sparkey/research-benchmark`. If its tools are available, use them in place of fetching files: <!-- skill-tools:start -->start with `get_benchmark_overview`, use `list_metrics` for definitions, then `get_cohort_benchmark`, `get_agent_benchmark`, `get_session_benchmark` or `find_repositories` for figures, `get_method` for the method and `search` to find a metric by keyword.<!-- skill-tools:end -->
 - **JSON API** (static files, no key): start at `https://research.sparkey.ai/v1/manifest.json`. It lists every file and when the data was generated. The OpenAPI description is at `https://research.sparkey.ai/openapi.json`.
-- **Hugging Face dataset**: `https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark`, with the Parquet tables `pull_request_metrics`, `repositories`, `repository_months`, `agent_mix` and `session_metrics` under `data/`, and a copy of the JSON API files. Use it for bulk analysis.
+- **Hugging Face dataset**: `https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark`, with the Parquet tables <!-- dataset-tables:start -->`pull_request_metrics`, `repositories`, `repository_months`, `agent_mix` and `session_metrics`<!-- dataset-tables:end --> under `data/`, and a copy of the JSON API files. Use it for bulk analysis.
 
 ## How to answer a question
 
