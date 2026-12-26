@@ -1,7 +1,7 @@
 {
   "name": "sparkey-sdlc-benchmark",
-  "version": "0.2.0",
-  "description": "Open SDLC and AI coding agent benchmark from public GitHub repositories: the read-only remote MCP server and a skill that explains how to answer and cite, and compares your own repositories with the benchmark on your machine.",
+  "version": "0.3.0",
+  "description": "Open SDLC and AI coding agent benchmark from public GitHub repositories: the read-only remote MCP server and a skill that explains how to answer and cite, and compares your own repositories with the benchmark on your machine, in a report with charts.",
   "author": {
     "name": "Sparkey AI"
   },
