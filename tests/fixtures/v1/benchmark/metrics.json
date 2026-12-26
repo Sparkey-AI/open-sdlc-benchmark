@@ -1,0 +1,364 @@
+{
+ "categories": [
+  {
+   "id": "delivery",
+   "label": "Delivery"
+  },
+  {
+   "id": "review",
+   "label": "Review"
+  },
+  {
+   "id": "quality",
+   "label": "Quality"
+  },
+  {
+   "id": "tests_docs",
+   "label": "Tests and documentation"
+  },
+  {
+   "id": "practices",
+   "label": "Repository practices"
+  },
+  {
+   "id": "ai",
+   "label": "AI and agents"
+  },
+  {
+   "id": "sessions",
+   "label": "Agent sessions"
+  }
+ ],
+ "metrics": [
+  {
+   "canonical_name": "Detectable agent-authored share",
+   "category": "ai",
+   "definition": "Among non-bot pull requests, the share opened by a coding agent's own account, or on a coding agent's branch convention together with that agent's marker, rather than by a person.",
+   "formula": "Weighted agent-authored pull requests divided by weighted non-bot pull requests (human, AI-assisted and agent; bot-authored pull requests are left out of both numerator and denominator).",
+   "id": "agent_authored_share",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "aggregation": "share",
+   "canonical_name": "Agent instruction files present",
+   "category": "practices",
+   "definition": "Whether the repository holds an instruction file for AI coding agents (agent instruction files of the common coding agents); benchmarks give the share of repositories that do. The list of file names is published in the method.",
+   "formula": "True when a listed path exists at HEAD; the share of inspected repositories where it is true.",
+   "id": "agent_instructions_present",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share of repositories"
+  },
+  {
+   "canonical_name": "Agent mix",
+   "category": "ai",
+   "definition": "Among agent-authored pull requests, the share opened by each named coding agent.",
+   "formula": "Weighted agent-authored pull requests by the agent divided by weighted agent-authored pull requests.",
+   "id": "agent_mix_share",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "canonical_name": "Detectable AI-assisted share",
+   "category": "ai",
+   "definition": "Among non-bot pull requests, the share authored by people that carry a detectable marker of an AI coding tool, such as a co-author trailer or a generated-with footer naming the tool.",
+   "formula": "Weighted human-authored pull requests with a detectable AI marker divided by weighted non-bot pull requests (human, AI-assisted and agent; bot-authored pull requests are left out of both numerator and denominator).",
+   "id": "ai_assisted_share",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "canonical_name": "Changes-requested rate",
+   "category": "review",
+   "definition": "Among pull requests that received at least one review, the share that received at least one review requesting changes.",
+   "formula": "Weighted reviewed pull requests with one or more changes-requested reviews divided by weighted reviewed pull requests.",
+   "id": "changes_requested_rate",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "aggregation": "share",
+   "canonical_name": "CI configuration present",
+   "category": "practices",
+   "definition": "Whether the repository holds configuration for a continuous integration service (GitHub Actions workflows and the other listed systems); benchmarks give the share of repositories that do.",
+   "formula": "True when a listed CI path exists at HEAD; the share of inspected repositories where it is true.",
+   "id": "ci_config_present",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share of repositories"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Lines of code",
+   "category": "practices",
+   "definition": "Lines of code (not blank, not comment) across every programming language in the repository, counted by scc.",
+   "formula": "Sum of scc code lines over programming languages (markup, data and configuration left out), files over 1 MB or over 40,000 lines left out.",
+   "id": "code_lines",
+   "precision": 0,
+   "scope": "repository_inspection",
+   "unit": "lines"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Comment density",
+   "category": "tests_docs",
+   "definition": "Comment lines over comment and code lines, across every programming language in the repository (markup, data and configuration files left out), counted by scc.",
+   "formula": "comment lines / (comment lines + code lines), from scc per-language counts.",
+   "id": "comment_density",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  },
+  {
+   "aggregation": "share",
+   "canonical_name": "Contributing guide present",
+   "category": "practices",
+   "definition": "Whether the repository has a contributing guide (CONTRIBUTING at the root, in .github/ or docs/); benchmarks give the share of repositories that do.",
+   "formula": "True when a listed contributing-guide path exists at HEAD.",
+   "id": "contributing_present",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share of repositories"
+  },
+  {
+   "canonical_name": "Pull request cycle time",
+   "category": "delivery",
+   "definition": "The elapsed time from opening a pull request to merging it, for merged pull requests, reported as the 25th, 50th and 75th weighted percentiles.",
+   "formula": "Merged time minus created time in hours, over merged pull requests; weighted lower quantiles at 0.25, 0.5 and 0.75.",
+   "id": "cycle_time_hours",
+   "precision": 2,
+   "unit": "hours"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Documentation coverage",
+   "category": "tests_docs",
+   "definition": "The share of public functions, methods, classes and types that carry a documentation comment, for the languages with a rule: Python (docstrings, parsed), Go, Rust, Java, Kotlin, C# and TypeScript/JavaScript (doc comments directly above an exported or public declaration).",
+   "formula": "Documented public definitions over public definitions, over a capped deterministic sample of each language's non-test files. Python: module- and class-level functions and classes whose name does not start with an underscore, documented when they have a docstring. Others: declaration lines matching the language's public-declaration rule, documented when the nearest line above (skipping attributes and annotations) is a doc comment (///, //, or a /** block).",
+   "id": "doc_comment_coverage",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  },
+  {
+   "aggregation": "share",
+   "canonical_name": "Documentation folder present",
+   "category": "practices",
+   "definition": "Whether the repository has a documentation directory (docs/, doc/, documentation/ or website/docs/); benchmarks give the share of repositories that do.",
+   "formula": "True when a listed directory holds at least one file at HEAD.",
+   "id": "docs_directory_present",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share of repositories"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Share of complex functions",
+   "category": "quality",
+   "definition": "The share of functions whose cyclomatic complexity is above 10 (lizard), across the sampled non-test source files.",
+   "formula": "Functions with complexity > 10 divided by all functions, over the same sample as mean_function_complexity.",
+   "id": "high_complexity_function_share",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Line survival (30 days)",
+   "category": "quality",
+   "definition": "The complement of the 30-day rework rate: the share of lines added in the window [inspection - 60 days, inspection - 30 days) still present at the time of inspection.",
+   "formula": "survived / added, as in rework_rate_30d.",
+   "id": "line_survival_rate_30d",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Mean function complexity",
+   "category": "quality",
+   "definition": "The mean cyclomatic complexity per function across the repository's non-test source files, measured by lizard.",
+   "formula": "Sum of lizard cyclomatic complexity numbers over functions divided by the number of functions, over a capped deterministic sample of files.",
+   "id": "mean_function_complexity",
+   "precision": 2,
+   "scope": "repository_inspection",
+   "unit": "complexity per function"
+  },
+  {
+   "canonical_name": "Merge rate",
+   "category": "delivery",
+   "definition": "The share of resolved pull requests that were merged. Pull requests still open at collection time are left out, because their outcome is unknown.",
+   "formula": "Weighted merged pull requests divided by weighted merged plus closed-without-merge pull requests.",
+   "id": "merge_rate",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "canonical_name": "Pull request volume",
+   "category": "delivery",
+   "definition": "The estimated number of pull requests opened in the period by the authors in the cell, after weighting the sample back to the repositories and months it represents.",
+   "formula": "Sum over sampled pull requests of the pull request sample weight times the repository selection weight (the sample weight alone in the pooled cohort).",
+   "id": "pr_count",
+   "precision": 1,
+   "unit": "pull requests"
+  },
+  {
+   "canonical_name": "Pull request size",
+   "category": "delivery",
+   "definition": "The number of lines added plus lines deleted in a pull request, reported as the 25th, 50th and 75th weighted percentiles.",
+   "formula": "Additions plus deletions per pull request; weighted lower quantiles at 0.25, 0.5 and 0.75.",
+   "id": "pr_size_lines",
+   "precision": 0,
+   "unit": "lines"
+  },
+  {
+   "aggregation": "share",
+   "canonical_name": "README present",
+   "category": "practices",
+   "definition": "Whether the repository has a README at its root; benchmarks give the share of repositories that do.",
+   "formula": "True when a listed README name exists at the root at HEAD.",
+   "id": "readme_present",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share of repositories"
+  },
+  {
+   "canonical_name": "Revert rate",
+   "category": "quality",
+   "definition": "The share of merged pull requests that a later pull request in the same repository reverted.",
+   "formula": "Weighted merged pull requests later reverted divided by weighted merged pull requests.",
+   "id": "revert_rate",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Rework rate (30 days)",
+   "category": "quality",
+   "definition": "The share of lines added on the default branch in a 30-day window, starting 60 days before the inspection, that no longer survive at the time of inspection.",
+   "formula": "1 - survived / added, where added counts lines added by non-merge commits committed in [inspection - 60 days, inspection - 30 days) (git log --numstat) and survived counts the lines at HEAD that git blame -w -M attributes to one of those commits. Files are blamed in order of added lines up to a per-repository cap and time budget; the unblamed files are taken to survive at the blamed files' rate, and lines in files no longer present count as not surviving.",
+   "id": "rework_rate_30d",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  },
+  {
+   "canonical_name": "Agent session count",
+   "category": "sessions",
+   "definition": "The number of coding-agent sessions in a public session dataset in the period.",
+   "formula": "Count of sessions after the date floor, unweighted.",
+   "id": "session_count",
+   "precision": 0,
+   "unit": "sessions"
+  },
+  {
+   "canonical_name": "Sessions per merged pull request",
+   "category": "sessions",
+   "definition": "For sessions linked to a merged pull request of the same repository in the sampled pull requests, the number of linked sessions per merged pull request. Each pull request counts once, in the month it was merged, and under an agent only when all its linked sessions share that agent.",
+   "formula": "Linked sessions divided by distinct linked merged pull requests, after summing the sessions of each pull request.",
+   "id": "sessions_per_merged_pr",
+   "precision": 2,
+   "unit": "sessions per pull request"
+  },
+  {
+   "canonical_name": "Sessions with token counts",
+   "category": "sessions",
+   "definition": "The share of sessions for which the dataset reports both input and output token counts.",
+   "formula": "Sessions with input and output tokens divided by all sessions.",
+   "id": "sessions_with_tokens_share",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Static test file coverage",
+   "category": "tests_docs",
+   "definition": "The share of source files of a supported language that a test file names, found from file names and paths alone. This is static, not runtime coverage: no test is run, so it says which files have a matching test file, not which lines tests execute.",
+   "formula": "Source files with at least one test file whose name, with the language's test affix removed (test_x.py, x_test.go, XTest.java, x.spec.ts and similar), equals the source file's name; when several source files share the name, those whose directories best match the test's. Divided by all non-test source files of the supported languages.",
+   "id": "static_test_file_share",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Test to code line ratio",
+   "category": "tests_docs",
+   "definition": "Non-blank lines in test files over non-blank lines in non-test source files, for the supported languages (static; no test is run).",
+   "formula": "Sum of non-blank lines of test files divided by the sum of non-blank lines of source files.",
+   "id": "test_code_line_ratio",
+   "precision": 3,
+   "scope": "repository_inspection",
+   "unit": "ratio"
+  },
+  {
+   "canonical_name": "Time to first review",
+   "category": "review",
+   "definition": "The elapsed time from opening a pull request to its first submitted review, for pull requests that received a review, reported as the 25th, 50th and 75th weighted percentiles.",
+   "formula": "First review time minus created time in hours, over reviewed pull requests; weighted lower quantiles at 0.25, 0.5 and 0.75.",
+   "id": "time_to_first_review_hours",
+   "precision": 2,
+   "unit": "hours"
+  },
+  {
+   "canonical_name": "Tokens per merged pull request",
+   "category": "sessions",
+   "definition": "Input plus output tokens summed over all sessions linked to a merged pull request, reported as the 25th, 50th and 75th percentiles over merged pull requests whose linked sessions all report tokens.",
+   "formula": "Per merged pull request, the sum of uncached input plus output tokens of its linked sessions; lower quantiles at 0.25, 0.5 and 0.75.",
+   "id": "tokens_per_merged_pr",
+   "precision": 0,
+   "unit": "tokens"
+  },
+  {
+   "canonical_name": "Tokens per session",
+   "category": "sessions",
+   "definition": "Input plus output tokens reported for a coding-agent session, excluding prompt-cache reads and writes, reported as the 25th, 50th and 75th percentiles over sessions with token counts.",
+   "formula": "Uncached input tokens plus output tokens per session; lower quantiles at 0.25, 0.5 and 0.75.",
+   "id": "tokens_per_session",
+   "precision": 0,
+   "unit": "tokens"
+  },
+  {
+   "canonical_name": "Tokens per session including cache",
+   "category": "sessions",
+   "definition": "Input plus output tokens plus prompt-cache read and write tokens reported for a coding-agent session, reported as the 25th, 50th and 75th percentiles over sessions with token counts.",
+   "formula": "Uncached input plus output plus cache-read plus cache-write tokens per session; lower quantiles at 0.25, 0.5 and 0.75.",
+   "id": "tokens_per_session_with_cache",
+   "precision": 0,
+   "unit": "tokens"
+  },
+  {
+   "canonical_name": "AI tool mix",
+   "category": "ai",
+   "definition": "Among AI-assisted pull requests, the share whose markers name each tool. A pull request naming two tools counts for both, so shares can add up to more than one.",
+   "formula": "Weighted AI-assisted pull requests naming the tool divided by weighted AI-assisted pull requests.",
+   "id": "tool_mix_share",
+   "precision": 4,
+   "unit": "share (0 to 1)"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Knowledge concentration",
+   "category": "practices",
+   "definition": "The share of the last 90 days' non-merge commits on the default branch made by the most active author, automation accounts left out.",
+   "formula": "Commits of the author with the most commits divided by all non-merge, non-bot commits committed in the 90 days before the inspection. Authors are told apart by e-mail address after the repository's mailmap; bots by a [bot] suffix on the name or e-mail address. No author is identified in any output.",
+   "id": "top_author_commit_share_90d",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  },
+  {
+   "aggregation": "quantiles",
+   "canonical_name": "Python type annotation coverage",
+   "category": "tests_docs",
+   "definition": "The share of parameters and return values of public Python functions and methods that carry a type annotation.",
+   "formula": "Annotated slots over slots, where each parameter (self and cls of methods left out) and the return of each public function is a slot, over the sampled Python files.",
+   "id": "type_annotation_coverage",
+   "precision": 4,
+   "scope": "repository_inspection",
+   "unit": "share"
+  }
+ ],
+ "schema_version": "v1"
+}

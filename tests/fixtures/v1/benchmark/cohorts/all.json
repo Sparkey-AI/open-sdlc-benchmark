@@ -1,0 +1,72 @@
+{
+ "cohort": "all",
+ "period": {
+  "end": "2026-12",
+  "start": "2025-01"
+ },
+ "schema_version": "v1",
+ "whole_period": [
+  {
+   "author_class": "any",
+   "metric_samples": {
+    "changes_requested_rate": {
+     "repositories": 1077,
+     "rows": 311247
+    },
+    "cycle_time_hours": {
+     "repositories": 1251,
+     "rows": 571438
+    },
+    "merge_rate": {
+     "repositories": 1251,
+     "rows": 699129
+    },
+    "pr_count": {
+     "repositories": 1251,
+     "rows": 734975
+    },
+    "pr_size_lines": {
+     "repositories": 1251,
+     "rows": 734975
+    },
+    "revert_rate": {
+     "repositories": 1251,
+     "rows": 571442
+    },
+    "time_to_first_review_hours": {
+     "repositories": 1077,
+     "rows": 311247
+    }
+   },
+   "metrics": {
+    "changes_requested_rate": 0.0734,
+    "cycle_time_hours": {
+     "p25": 0.45,
+     "p50": 4.2,
+     "p75": 40.22
+    },
+    "merge_rate": 0.8234,
+    "pr_count": 1133662.3,
+    "pr_size_lines": {
+     "p25": 12,
+     "p50": 76,
+     "p75": 347
+    },
+    "revert_rate": 0.0015,
+    "time_to_first_review_hours": {
+     "p25": 0.59,
+     "p50": 6.08,
+     "p75": 41.77
+    }
+   },
+   "period": {
+    "end": "2026-12",
+    "start": "2025-01"
+   },
+   "sample": {
+    "repositories": 1251,
+    "rows": 734975
+   }
+  }
+ ]
+}

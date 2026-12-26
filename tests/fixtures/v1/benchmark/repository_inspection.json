@@ -1,0 +1,518 @@
+{
+ "cells": [
+  {
+   "metric_samples": {
+    "agent_instructions_present": {
+     "repositories": 825
+    },
+    "ci_config_present": {
+     "repositories": 825
+    },
+    "code_lines": {
+     "repositories": 825
+    },
+    "comment_density": {
+     "repositories": 817
+    },
+    "contributing_present": {
+     "repositories": 825
+    },
+    "doc_comment_coverage": {
+     "repositories": 635
+    },
+    "docs_directory_present": {
+     "repositories": 825
+    },
+    "high_complexity_function_share": {
+     "repositories": 748
+    },
+    "line_survival_rate_30d": {
+     "repositories": 462
+    },
+    "mean_function_complexity": {
+     "repositories": 748
+    },
+    "readme_present": {
+     "repositories": 825
+    },
+    "rework_rate_30d": {
+     "repositories": 462
+    },
+    "static_test_file_share": {
+     "repositories": 747
+    },
+    "test_code_line_ratio": {
+     "repositories": 747
+    },
+    "top_author_commit_share_90d": {
+     "repositories": 472
+    },
+    "type_annotation_coverage": {
+     "repositories": 324
+    }
+   },
+   "metrics": {
+    "agent_instructions_present": 0.583,
+    "ci_config_present": 0.9479,
+    "code_lines": {
+     "p25": 10317,
+     "p50": 35425,
+     "p75": 163724
+    },
+    "comment_density": {
+     "p25": 0.0651,
+     "p50": 0.1115,
+     "p75": 0.1769
+    },
+    "contributing_present": 0.5103,
+    "doc_comment_coverage": {
+     "p25": 0.1872,
+     "p50": 0.424,
+     "p75": 0.6789
+    },
+    "docs_directory_present": 0.6545,
+    "high_complexity_function_share": {
+     "p25": 0.0241,
+     "p50": 0.043,
+     "p75": 0.0698
+    },
+    "line_survival_rate_30d": {
+     "p25": 0.7647,
+     "p50": 0.8715,
+     "p75": 0.9289
+    },
+    "mean_function_complexity": {
+     "p25": 2.46,
+     "p50": 3.05,
+     "p75": 3.83
+    },
+    "readme_present": 0.9891,
+    "rework_rate_30d": {
+     "p25": 0.0711,
+     "p50": 0.1282,
+     "p75": 0.2353
+    },
+    "static_test_file_share": {
+     "p25": 0.0122,
+     "p50": 0.12,
+     "p75": 0.2795
+    },
+    "test_code_line_ratio": {
+     "p25": 0.14,
+     "p50": 0.448,
+     "p75": 0.859
+    },
+    "top_author_commit_share_90d": {
+     "p25": 0.3966,
+     "p50": 0.6304,
+     "p75": 0.9057
+    },
+    "type_annotation_coverage": {
+     "p25": 0.1786,
+     "p50": 0.6654,
+     "p75": 0.9464
+    }
+   },
+   "sample": {
+    "repositories": 825
+   },
+   "segment": "cohort",
+   "value": "all"
+  },
+  {
+   "metric_samples": {
+    "agent_instructions_present": {
+     "repositories": 34
+    },
+    "ci_config_present": {
+     "repositories": 34
+    },
+    "code_lines": {
+     "repositories": 34
+    },
+    "comment_density": {
+     "repositories": 34
+    },
+    "contributing_present": {
+     "repositories": 34
+    },
+    "doc_comment_coverage": {
+     "repositories": 30
+    },
+    "docs_directory_present": {
+     "repositories": 34
+    },
+    "high_complexity_function_share": {
+     "repositories": 33
+    },
+    "line_survival_rate_30d": {
+     "repositories": 18
+    },
+    "mean_function_complexity": {
+     "repositories": 33
+    },
+    "readme_present": {
+     "repositories": 34
+    },
+    "rework_rate_30d": {
+     "repositories": 18
+    },
+    "static_test_file_share": {
+     "repositories": 33
+    },
+    "test_code_line_ratio": {
+     "repositories": 33
+    },
+    "top_author_commit_share_90d": {
+     "repositories": 33
+    },
+    "type_annotation_coverage": {
+     "repositories": 26
+    }
+   },
+   "metrics": {
+    "agent_instructions_present": 0.6765,
+    "ci_config_present": 0.9706,
+    "code_lines": {
+     "p25": 100956,
+     "p50": 296005,
+     "p75": 491446
+    },
+    "comment_density": {
+     "p25": 0.0517,
+     "p50": 0.0764,
+     "p75": 0.1121
+    },
+    "contributing_present": 0.8529,
+    "doc_comment_coverage": {
+     "p25": 0.3297,
+     "p50": 0.5321,
+     "p75": 0.6145
+    },
+    "docs_directory_present": 0.9118,
+    "high_complexity_function_share": {
+     "p25": 0.0586,
+     "p50": 0.0752,
+     "p75": 0.1029
+    },
+    "line_survival_rate_30d": {
+     "p25": 0.6283,
+     "p50": 0.8191,
+     "p75": 0.9502
+    },
+    "mean_function_complexity": {
+     "p25": 3.61,
+     "p50": 4.09,
+     "p75": 4.94
+    },
+    "readme_present": 1.0,
+    "rework_rate_30d": {
+     "p25": 0.0498,
+     "p50": 0.1583,
+     "p75": 0.3717
+    },
+    "static_test_file_share": {
+     "p25": 0.0508,
+     "p50": 0.115,
+     "p75": 0.2488
+    },
+    "test_code_line_ratio": {
+     "p25": 0.292,
+     "p50": 0.514,
+     "p75": 0.791
+    },
+    "top_author_commit_share_90d": {
+     "p25": 0.415,
+     "p50": 0.5174,
+     "p75": 0.75
+    },
+    "type_annotation_coverage": {
+     "p25": 0.0071,
+     "p50": 0.2876,
+     "p75": 0.7592
+    }
+   },
+   "sample": {
+    "repositories": 34
+   },
+   "segment": "cohort",
+   "value": "trending"
+  },
+  {
+   "metric_samples": {
+    "agent_instructions_present": {
+     "repositories": 165
+    },
+    "ci_config_present": {
+     "repositories": 165
+    },
+    "code_lines": {
+     "repositories": 165
+    },
+    "comment_density": {
+     "repositories": 165
+    },
+    "contributing_present": {
+     "repositories": 165
+    },
+    "doc_comment_coverage": {
+     "repositories": 150
+    },
+    "docs_directory_present": {
+     "repositories": 165
+    },
+    "high_complexity_function_share": {
+     "repositories": 155
+    },
+    "line_survival_rate_30d": {
+     "repositories": 89
+    },
+    "mean_function_complexity": {
+     "repositories": 155
+    },
+    "readme_present": {
+     "repositories": 165
+    },
+    "rework_rate_30d": {
+     "repositories": 89
+    },
+    "static_test_file_share": {
+     "repositories": 152
+    },
+    "test_code_line_ratio": {
+     "repositories": 152
+    },
+    "top_author_commit_share_90d": {
+     "repositories": 88
+    },
+    "type_annotation_coverage": {
+     "repositories": 159
+    }
+   },
+   "metrics": {
+    "agent_instructions_present": 0.497,
+    "ci_config_present": 0.9394,
+    "code_lines": {
+     "p25": 10071,
+     "p50": 30524,
+     "p75": 104986
+    },
+    "comment_density": {
+     "p25": 0.1024,
+     "p50": 0.1533,
+     "p75": 0.2341
+    },
+    "contributing_present": 0.5394,
+    "doc_comment_coverage": {
+     "p25": 0.3931,
+     "p50": 0.6203,
+     "p75": 0.8432
+    },
+    "docs_directory_present": 0.7758,
+    "high_complexity_function_share": {
+     "p25": 0.0329,
+     "p50": 0.0609,
+     "p75": 0.0943
+    },
+    "line_survival_rate_30d": {
+     "p25": 0.8223,
+     "p50": 0.8904,
+     "p75": 0.9321
+    },
+    "mean_function_complexity": {
+     "p25": 2.9,
+     "p50": 3.65,
+     "p75": 4.68
+    },
+    "readme_present": 0.9818,
+    "rework_rate_30d": {
+     "p25": 0.0679,
+     "p50": 0.1096,
+     "p75": 0.1777
+    },
+    "static_test_file_share": {
+     "p25": 0.0588,
+     "p50": 0.1765,
+     "p75": 0.3096
+    },
+    "test_code_line_ratio": {
+     "p25": 0.313,
+     "p50": 0.607,
+     "p75": 1.038
+    },
+    "top_author_commit_share_90d": {
+     "p25": 0.4,
+     "p50": 0.6471,
+     "p75": 0.88
+    },
+    "type_annotation_coverage": {
+     "p25": 0.4724,
+     "p50": 0.8433,
+     "p75": 0.9711
+    }
+   },
+   "sample": {
+    "repositories": 165
+   },
+   "segment": "primary_language",
+   "value": "Python"
+  },
+  {
+   "metric_samples": {
+    "agent_instructions_present": {
+     "repositories": 298
+    },
+    "ci_config_present": {
+     "repositories": 298
+    },
+    "code_lines": {
+     "repositories": 298
+    },
+    "comment_density": {
+     "repositories": 296
+    },
+    "contributing_present": {
+     "repositories": 298
+    },
+    "doc_comment_coverage": {
+     "repositories": 217
+    },
+    "docs_directory_present": {
+     "repositories": 298
+    },
+    "high_complexity_function_share": {
+     "repositories": 262
+    },
+    "line_survival_rate_30d": {
+     "repositories": 162
+    },
+    "mean_function_complexity": {
+     "repositories": 262
+    },
+    "readme_present": {
+     "repositories": 298
+    },
+    "rework_rate_30d": {
+     "repositories": 162
+    },
+    "static_test_file_share": {
+     "repositories": 264
+    },
+    "test_code_line_ratio": {
+     "repositories": 264
+    },
+    "top_author_commit_share_90d": {
+     "repositories": 172
+    },
+    "type_annotation_coverage": {
+     "repositories": 109
+    }
+   },
+   "metrics": {
+    "agent_instructions_present": 0.5201,
+    "ci_config_present": 0.9564,
+    "code_lines": {
+     "p25": 9628,
+     "p50": 33049,
+     "p75": 104986
+    },
+    "comment_density": {
+     "p25": 0.0742,
+     "p50": 0.1161,
+     "p75": 0.1816
+    },
+    "contributing_present": 0.5268,
+    "doc_comment_coverage": {
+     "p25": 0.2571,
+     "p50": 0.4318,
+     "p75": 0.7097
+    },
+    "docs_directory_present": 0.6342,
+    "high_complexity_function_share": {
+     "p25": 0.022,
+     "p50": 0.0423,
+     "p75": 0.0674
+    },
+    "line_survival_rate_30d": {
+     "p25": 0.7546,
+     "p50": 0.8708,
+     "p75": 0.9359
+    },
+    "mean_function_complexity": {
+     "p25": 2.4,
+     "p50": 2.97,
+     "p75": 3.72
+    },
+    "readme_present": 0.9933,
+    "rework_rate_30d": {
+     "p25": 0.0641,
+     "p50": 0.1285,
+     "p75": 0.2454
+    },
+    "static_test_file_share": {
+     "p25": 0.0105,
+     "p50": 0.12,
+     "p75": 0.245
+    },
+    "test_code_line_ratio": {
+     "p25": 0.157,
+     "p50": 0.472,
+     "p75": 0.891
+    },
+    "top_author_commit_share_90d": {
+     "p25": 0.4231,
+     "p50": 0.6632,
+     "p75": 0.9324
+    },
+    "type_annotation_coverage": {
+     "p25": 0.0905,
+     "p50": 0.6654,
+     "p75": 0.9711
+    }
+   },
+   "sample": {
+    "repositories": 298
+   },
+   "segment": "star_band",
+   "value": "100-999"
+  }
+ ],
+ "inspected_period": {
+  "end": "2026-12-26",
+  "start": "2026-12-26"
+ },
+ "metrics": [
+  "rework_rate_30d",
+  "line_survival_rate_30d",
+  "static_test_file_share",
+  "test_code_line_ratio",
+  "doc_comment_coverage",
+  "type_annotation_coverage",
+  "comment_density",
+  "code_lines",
+  "mean_function_complexity",
+  "high_complexity_function_share",
+  "top_author_commit_share_90d",
+  "agent_instructions_present",
+  "ci_config_present",
+  "readme_present",
+  "contributing_present",
+  "docs_directory_present"
+ ],
+ "min_repositories": 10,
+ "notes": "Each repository counts once, unweighted, with its latest inspection. Quantile metrics give the p25, p50 and p75 over repositories; share metrics the share of repositories where the fact holds. A figure is null when fewer than min_repositories repositories have a value for it. Static test coverage is static, not runtime coverage: nothing from a repository is run.",
+ "repositories_inspected": 825,
+ "schema_version": "v1",
+ "segments": [
+  "cohort",
+  "primary_language",
+  "star_band"
+ ],
+ "share_metrics": [
+  "agent_instructions_present",
+  "ci_config_present",
+  "contributing_present",
+  "docs_directory_present",
+  "readme_present"
+ ]
+}

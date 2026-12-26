@@ -1,0 +1,27 @@
+{
+ "edition": "2026-12-26",
+ "generated_at": "2026-12-26T16:37:25+00:00",
+ "schema_version": "v1",
+ "files": [
+  {
+   "path": "benchmark/cohorts/all.json",
+   "bytes": 1274,
+   "sha256": "dde24255f0011e4a4e6e7071a8ce2df00235358fc2555011cb8c430c2073e6da"
+  },
+  {
+   "path": "benchmark/method.json",
+   "bytes": 10270,
+   "sha256": "e9063e2ffb9a847bed9fa58380859aaaa4dffd5d1a3b15c7b01ed9217639d484"
+  },
+  {
+   "path": "benchmark/metrics.json",
+   "bytes": 17757,
+   "sha256": "9ecb45add931c35278c00c677f4e43aefd0cf0972f42a5d8a7e21de4ba14a607"
+  },
+  {
+   "path": "benchmark/repository_inspection.json",
+   "bytes": 10705,
+   "sha256": "07528987a3d73e95f7e86ec459a4de3b85599a3cfd59a3b0375cec88f15c740a"
+  }
+ ]
+}

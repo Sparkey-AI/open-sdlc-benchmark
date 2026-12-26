@@ -115,7 +115,7 @@ GitHub Copilot in VS Code, in a workspace-root `.mcp.json` or `~/.copilot/mcp-co
 }
 ```
 
-This repository is also a Claude Code plugin, a Cursor plugin and a Gemini CLI extension: each bundles the remote server above and the [`sdlc-benchmark` skill](skills/sdlc-benchmark/SKILL.md), and runs no local code. For chat assistants that take a custom connector URL, see [sparkey.ai/agents](https://sparkey.ai/agents/).
+This repository is also a Claude Code plugin, a Cursor plugin and a Gemini CLI extension: each bundles the remote server above and the [`sdlc-benchmark` skill](skills/sdlc-benchmark/SKILL.md), and runs no code on your machine unless you ask for the [local comparison](#compare-your-repositories-against-the-benchmark). For chat assistants that take a custom connector URL, see [sparkey.ai/agents](https://sparkey.ai/agents/).
 
 ### 3. Load the Hugging Face dataset
 
@@ -180,6 +180,33 @@ Sparkey AI, SDLC Benchmark: Open SDLC and AI Coding Agent Benchmark, cohort <coh
 ```
 
 Link the file you read, so the figure can be traced. [`CITATION.cff`](CITATION.cff) holds the same reference for citation tools.
+
+## Compare your repositories against the benchmark
+
+The skill includes a script that measures your own git repositories on your machine and reports where each figure falls against the benchmark's quartiles. It needs Python 3.9+ and git.
+
+To use it in Claude Code, install the plugin, then ask "compare this repository against the benchmark":
+
+```bash
+claude plugin marketplace add Sparkey-AI/open-sdlc-benchmark
+claude plugin install sparkey-sdlc-benchmark@sparkey
+```
+
+Or run the script yourself. `--plan` says what would be measured and which hosts would be contacted, and contacts nothing:
+
+```bash
+git clone https://github.com/Sparkey-AI/open-sdlc-benchmark.git
+python3 -E open-sdlc-benchmark/skills/sdlc-benchmark/scripts/compare_repository.py path/to/your/repository --plan
+python3 -E open-sdlc-benchmark/skills/sdlc-benchmark/scripts/compare_repository.py path/to/your/repository --out ~/benchmark-report.md
+```
+
+Keep `-E`: it stops Python from loading modules from a repository through variables such as `PYTHONPATH`. Write the report outside the repository.
+
+It covers rework and line survival, static test coverage, documentation and type annotations, knowledge concentration, and which practice files are present. It adds function complexity if the Python package `lizard` is installed, and pull-request metrics if the [GitHub CLI](https://cli.github.com/) is signed in. A metric it cannot measure the way the benchmark does is listed as not computed, with the reason.
+
+**Privacy.** The script sends nothing about your repositories to us. Its only requests are downloads of public benchmark files from `research.sparkey.ai`, through the HTTPS proxy if your environment sets one, and `--offline-benchmark` replaces them with a local copy. Pull requests are read by your own `gh` from the host of the repository's remote, github.com unless you pass `--github-host`; `--no-pull-requests` turns that off. The script runs no code from your repositories. If you ask an AI assistant to run it, that assistant reads the report. [The tests](tests/test_compare_repository.py) cover which requests are made, which hosts `gh` is pointed at, and that hooks, programs and Python modules planted in a repository are not run; run them with `python3 -m unittest`.
+
+Full instructions: [sparkey.ai/sdlc-benchmark/compare](https://sparkey.ai/sdlc-benchmark/compare/).
 
 ## Method in brief
 
