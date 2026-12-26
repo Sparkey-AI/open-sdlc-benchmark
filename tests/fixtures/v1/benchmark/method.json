@@ -1,0 +1,471 @@
+{
+ "edition": "2026-12-26",
+ "cohorts": [
+  "session",
+  "cloud_agent",
+  "agent_pr",
+  "trending"
+ ],
+ "date_floor": "2025-01-01",
+ "suppression": {
+  "min_cell_repos": 5,
+  "min_cell_rows": 30,
+  "per_metric": "Each rate and quantile is published only when its own denominator (for example resolved, merged or reviewed pull requests; for session token figures, the sessions that report tokens or the linked merged pull requests whose sessions all report tokens) meets the same row and repository minimums; otherwise it is null. Agent and tool mix labels below the minimums are folded into 'other'.",
+  "repository_mix_top_labels": 5,
+  "repository_month_min_rows": 30,
+  "repository_summary_min_rows": 30,
+  "suppressed_cells": {
+   "agent_cells": 565,
+   "agent_metrics": 305,
+   "inspection_cells": 26,
+   "inspection_metrics": 36,
+   "inspection_month_cells": 25,
+   "inspection_month_metrics": 184,
+   "language_cells": 9056,
+   "language_metrics": 2389,
+   "mix_cells": 48,
+   "mix_labels_folded": 474,
+   "pr_cells": 64,
+   "pr_metrics": 53,
+   "repositories": 127,
+   "repositories_no_pull_requests": 0,
+   "repository_metrics": 1039,
+   "repository_month_rates": 25275,
+   "session_cells": 26,
+   "session_linkage": 0,
+   "session_token_figures": 12,
+   "share_cells": 0
+  }
+ },
+ "repository_inspection": {
+  "agent_instruction_files": [
+   {
+    "id": "agents_md",
+    "paths": [
+     "AGENTS.md"
+    ]
+   },
+   {
+    "id": "claude_md",
+    "paths": [
+     "CLAUDE.md",
+     ".claude/CLAUDE.md"
+    ]
+   },
+   {
+    "id": "claude_settings",
+    "paths": [
+     ".claude/settings.json",
+     ".claude/commands/",
+     ".claude/agents/",
+     ".claude/skills/"
+    ]
+   },
+   {
+    "id": "gemini_md",
+    "paths": [
+     "GEMINI.md"
+    ]
+   },
+   {
+    "id": "copilot_instructions",
+    "paths": [
+     ".github/copilot-instructions.md",
+     ".github/instructions/",
+     ".github/prompts/",
+     ".github/chatmodes/",
+     ".github/agents/"
+    ]
+   },
+   {
+    "id": "cursor_rules",
+    "paths": [
+     ".cursorrules",
+     ".cursor/rules/"
+    ]
+   },
+   {
+    "id": "windsurf_rules",
+    "paths": [
+     ".windsurfrules",
+     ".windsurf/rules/"
+    ]
+   },
+   {
+    "id": "cline_rules",
+    "paths": [
+     ".clinerules"
+    ]
+   },
+   {
+    "id": "junie_guidelines",
+    "paths": [
+     ".junie/guidelines.md"
+    ]
+   },
+   {
+    "id": "kiro_steering",
+    "paths": [
+     ".kiro/steering/"
+    ]
+   },
+   {
+    "id": "amazonq_rules",
+    "paths": [
+     ".amazonq/rules/"
+    ]
+   },
+   {
+    "id": "aider_conventions",
+    "paths": [
+     "CONVENTIONS.md",
+     ".aider.conf.yml"
+    ]
+   }
+  ],
+  "ci_systems": [
+   {
+    "id": "github_actions",
+    "paths": [
+     ".github/workflows/"
+    ]
+   },
+   {
+    "id": "gitlab_ci",
+    "paths": [
+     ".gitlab-ci.yml"
+    ]
+   },
+   {
+    "id": "circleci",
+    "paths": [
+     ".circleci/config.yml"
+    ]
+   },
+   {
+    "id": "azure_pipelines",
+    "paths": [
+     "azure-pipelines.yml",
+     ".azure-pipelines/",
+     ".pipelines/"
+    ]
+   },
+   {
+    "id": "jenkins",
+    "paths": [
+     "Jenkinsfile"
+    ]
+   },
+   {
+    "id": "travis",
+    "paths": [
+     ".travis.yml"
+    ]
+   },
+   {
+    "id": "buildkite",
+    "paths": [
+     ".buildkite/"
+    ]
+   },
+   {
+    "id": "drone",
+    "paths": [
+     ".drone.yml"
+    ]
+   },
+   {
+    "id": "bitbucket_pipelines",
+    "paths": [
+     "bitbucket-pipelines.yml"
+    ]
+   },
+   {
+    "id": "woodpecker",
+    "paths": [
+     ".woodpecker.yml",
+     ".woodpecker/"
+    ]
+   },
+   {
+    "id": "appveyor",
+    "paths": [
+     "appveyor.yml",
+     ".appveyor.yml"
+    ]
+   },
+   {
+    "id": "cirrus",
+    "paths": [
+     ".cirrus.yml"
+    ]
+   }
+  ],
+  "doc_comment_languages": [
+   "C#",
+   "Go",
+   "Java",
+   "Kotlin",
+   "Python",
+   "Rust",
+   "TypeScript/JavaScript"
+  ],
+  "documentation_files": {
+   "contributing": [
+    "CONTRIBUTING.md",
+    "CONTRIBUTING.rst",
+    "CONTRIBUTING",
+    "CONTRIBUTING.txt",
+    ".github/CONTRIBUTING.md",
+    "docs/CONTRIBUTING.md",
+    "contributing.md"
+   ],
+   "docs_directory": [
+    "docs/",
+    "doc/",
+    "documentation/",
+    "website/docs/"
+   ],
+   "readme": [
+    "README",
+    "README.md",
+    "README.rst",
+    "README.txt",
+    "README.adoc",
+    "README.markdown",
+    "readme.md",
+    "Readme.md"
+   ]
+  },
+  "excluded_paths": [
+   "vendor/*",
+   "*/vendor/*",
+   "third_party/*",
+   "*/third_party/*",
+   "third-party/*",
+   "*/third-party/*",
+   "node_modules/*",
+   "*/node_modules/*",
+   "bower_components/*",
+   "*/bower_components/*",
+   "external/*",
+   "*/external/*",
+   "deps/*",
+   "*/deps/*",
+   "Pods/*",
+   "*/Pods/*",
+   "Carthage/*",
+   "*/Carthage/*",
+   "dist/*",
+   "*/dist/*",
+   "build/*",
+   "*/build/*",
+   "out/*",
+   "*/out/*",
+   "target/*",
+   "*/target/*",
+   "*/generated/*",
+   "generated/*",
+   "*/__generated__/*",
+   "*/gen/*",
+   "*/_build/*",
+   "*.min.js",
+   "*.min.css",
+   "*.min.mjs",
+   "*.bundle.js",
+   "*.map",
+   "*.chunk.js",
+   "*.pb.go",
+   "*_pb2.py",
+   "*_pb2_grpc.py",
+   "*.pb.cc",
+   "*.pb.h",
+   "*.g.dart",
+   "*.freezed.dart",
+   "*.designer.cs",
+   "*.generated.*",
+   "*_generated.*",
+   "*.gen.go",
+   "*.gen.ts",
+   "zz_generated*",
+   "package-lock.json",
+   "yarn.lock",
+   "pnpm-lock.yaml",
+   "bun.lockb",
+   "bun.lock",
+   "Cargo.lock",
+   "poetry.lock",
+   "uv.lock",
+   "Pipfile.lock",
+   "composer.lock",
+   "Gemfile.lock",
+   "go.sum",
+   "mix.lock",
+   "pubspec.lock",
+   "Podfile.lock",
+   "flake.lock",
+   "gradle.lockfile",
+   "packages.lock.json",
+   "*.lock",
+   "npm-shrinkwrap.json",
+   "*.snap",
+   "__snapshots__/*",
+   "*/__snapshots__/*",
+   "*.svg",
+   "*.ipynb",
+   "*.csv",
+   "*.tsv",
+   "*.json.gz",
+   "*.png",
+   "*.jpg",
+   "*.jpeg",
+   "*.gif",
+   "*.bmp",
+   "*.ico",
+   "*.webp",
+   "*.tiff",
+   "*.psd",
+   "*.avif",
+   "*.mp3",
+   "*.mp4",
+   "*.wav",
+   "*.ogg",
+   "*.webm",
+   "*.mov",
+   "*.avi",
+   "*.flac",
+   "*.ttf",
+   "*.otf",
+   "*.woff",
+   "*.woff2",
+   "*.eot",
+   "*.zip",
+   "*.tar",
+   "*.gz",
+   "*.tgz",
+   "*.bz2",
+   "*.xz",
+   "*.7z",
+   "*.rar",
+   "*.jar",
+   "*.war",
+   "*.whl",
+   "*.nupkg",
+   "*.pdf",
+   "*.doc",
+   "*.docx",
+   "*.xls",
+   "*.xlsx",
+   "*.ppt",
+   "*.pptx",
+   "*.exe",
+   "*.dll",
+   "*.so",
+   "*.dylib",
+   "*.a",
+   "*.o",
+   "*.obj",
+   "*.class",
+   "*.pyc",
+   "*.wasm",
+   "*.bin",
+   "*.dat",
+   "*.db",
+   "*.sqlite",
+   "*.sqlite3",
+   "*.pickle",
+   "*.pkl",
+   "*.npy",
+   "*.npz",
+   "*.h5",
+   "*.onnx",
+   "*.pt",
+   "*.parquet",
+   "*.avro",
+   "*.orc",
+   "*.arrow",
+   "*.lfs"
+  ],
+  "limits": {
+   "analysis_max_memory_mb": 2048,
+   "analysis_timeout_seconds": 600,
+   "backfill_max_attempts": 2,
+   "backfill_max_consecutive_clone_failures": 5,
+   "backfill_max_failures": 3,
+   "backfill_repository_budget_seconds": 3600,
+   "backfill_write_attempts": 4,
+   "backfill_write_backoff_seconds": 2,
+   "blame_budget_seconds": 420,
+   "blame_file_timeout_seconds": 60,
+   "blame_max_file_bytes": 1000000,
+   "blame_max_files": 1500,
+   "block_comment_lookback_lines": 400,
+   "clone_timeout_seconds": 900,
+   "complexity_max_files": 3000,
+   "complexity_min_functions": 50,
+   "concentration_min_commits": 20,
+   "concentration_window_days": 90,
+   "doc_coverage_min_definitions": 50,
+   "doc_max_files_per_language": 3000,
+   "facts_batch_size": 50,
+   "git_big_file_threshold_mb": 4,
+   "git_timeout_seconds": 300,
+   "high_complexity_threshold": 10,
+   "history_days": 91,
+   "line_rule_max_line_chars": 1000,
+   "max_file_bytes": 1000000,
+   "max_materialized_bytes": 1500000000,
+   "max_materialized_files": 60000,
+   "max_output_bytes": 268435456,
+   "max_repository_size_mb": 4096,
+   "max_tree_entries": 500000,
+   "min_free_space_mb": 7168,
+   "rework_min_added_lines": 200,
+   "rework_min_sampled_share": 0.5,
+   "rework_window_end_days": 30,
+   "rework_window_start_days": 60,
+   "scc_large_line_count": 40000,
+   "scc_max_output_bytes": 16777216,
+   "test_coverage_min_source_files": 10,
+   "tool_timeout_seconds": 600
+  },
+  "max_age_days": 60,
+  "min_repositories": 10,
+  "months_note": "benchmark/repository_inspection_months.json gives the same metrics month by month from the date floor, per cohort and per repository. backfill-inspections measured each complete month once, as of the month's last default-branch commit (tree metrics at that commit, windows placed from the month's end), from one clone per repository with history from 91 days before the date floor; each successful weekly inspection then adds its month. The file is published once at least one repository has a history.",
+  "summary": "inspect-repos clones each repository's default branch with history bounded to the last 91 days, without tags, submodules, checkout, hooks or LFS content, writes its files out of the object store as plain files (symlinks and files over 1 MB left out) and measures them with static tools only: nothing from a repository is installed, built, run or tested. Repositories reported by GitHub as larger than 4096 MB are skipped. Each run takes the repositories inspected longest ago. A repository's latest successful inspection is published while it is at most 60 days old. Rework: lines added by non-merge commits in [inspection - 60 days, inspection - 30 days) against those git blame still attributes to them at HEAD; up to 1500 files per repository are blamed, most added lines first, within 420 seconds, and files over 1000000 bytes at HEAD are left out as data; withheld under 200 added lines or when under 50% of them were measured (blamed, or in a file since removed).",
+  "test_mapping_languages": [
+   "C#",
+   "C/C++",
+   "Dart",
+   "Elixir",
+   "Go",
+   "Java",
+   "Kotlin",
+   "PHP",
+   "Python",
+   "Ruby",
+   "Rust",
+   "Scala",
+   "Swift",
+   "TypeScript/JavaScript"
+  ],
+  "tools": [
+   {
+    "purpose": "clone, history (log --numstat), blame, tree listing and file contents",
+    "tool": "git"
+   },
+   {
+    "purpose": "code and comment lines per language (pinned release binary, SHA-256 verified)",
+    "tool": "scc"
+   },
+   {
+    "purpose": "cyclomatic complexity per function, parsed in a separate process",
+    "tool": "lizard"
+   },
+   {
+    "purpose": "Python public definitions, docstrings and annotations, parsed in a separate process, never executed",
+    "tool": "Python ast"
+   }
+  ]
+ }
+}

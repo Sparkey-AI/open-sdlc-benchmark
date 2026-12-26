@@ -9,7 +9,7 @@
     {
       "name": "sparkey-sdlc-benchmark",
       "source": "./plugins/sdlc-benchmark",
-      "description": "Open SDLC and AI coding agent benchmark: the read-only remote MCP server and the sdlc-benchmark skill."
+      "description": "Open SDLC and AI coding agent benchmark: the read-only remote MCP server and the sdlc-benchmark skill, which can also compare your own repositories with the benchmark on your machine."
     }
   ]
 }
