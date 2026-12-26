@@ -11,16 +11,16 @@ Figures: [sparkey.ai/sdlc-benchmark](https://sparkey.ai/sdlc-benchmark/) · API:
 ## Headline figures
 
 <!-- figures:start -->
-Edition **2026-12-26** (generated 2026-12-26T01:00:23+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
+Edition **2026-12-26** (generated 2026-12-26T11:50:43+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
 
 | Pull requests by | Sampled PRs | Repositories | Merge rate | Median cycle time | Median time to first review | Median size (lines) |
 |---|---:|---:|---:|---:|---:|---:|
-| Human | 434,163 | 1,034 | 83.2% | 6.60 h | 5.69 h | 79 |
-| AI-assisted (person, with an AI tool marker) | 67,419 | 931 | 83.2% | 11.25 h | 16.88 h | 164 |
-| Coding agent | 17,182 | 778 | 69.8% | 2.41 h | 1.85 h | 78 |
-| Bot (dependency and automation accounts) | 119,994 | 725 | 76.3% | 1.53 h | 5.48 h | 12 |
+| Human | 481,709 | 1,243 | 83.6% | 5.73 h | 5.39 h | 85 |
+| AI-assisted (person, with an AI tool marker) | 92,943 | 1,124 | 86.4% | 3.82 h | 14.58 h | 180 |
+| Coding agent | 22,930 | 897 | 75.5% | 1.75 h | 1.80 h | 103 |
+| Bot (dependency and automation accounts) | 137,119 | 863 | 75.8% | 1.65 h | 5.88 h | 13 |
 
-Of 518,764 sampled non-bot pull requests in 1,039 repositories, 13.9% were AI-assisted and 3.1% were opened by a coding agent (weighted shares). Bots are a class of their own and are left out of these shares.
+Of 597,582 sampled non-bot pull requests in 1,251 repositories, 17.3% were AI-assisted and 3.8% were opened by a coding agent (weighted shares). Bots are a class of their own and are left out of these shares.
 
 These figures describe the sampled public GitHub repositories, not all of open source and not private teams. Agent attribution relies on visible markers (an agent's own account or branch convention, a co-author trailer or generated-with footer); AI use that leaves no trace is counted as human. Rates and medians are weighted; cycle time covers merged pull requests and time to first review covers reviewed ones, and each figure's own sample size is in [`cohorts/all.json`](https://research.sparkey.ai/v1/benchmark/cohorts/all.json).
 <!-- figures:end -->
@@ -28,20 +28,20 @@ These figures describe the sampled public GitHub repositories, not all of open s
 ## Who uses it
 
 <!-- usage:start -->
-In the 30 days to 2026-12-26, the service counted **814 visitors** and **3,805 requests**: 2,949 over MCP, 703 to the JSON API, 25 over A2A and 15 searches. The clients with the most visitors, as each names itself:
+In the 30 days to 2026-12-26, the service counted **864 visitors** and **4,137 requests**: 3,199 over MCP, 777 to the JSON API, 27 over A2A and 16 searches. The clients with the most visitors, as each names itself:
 
 | Client | Kind | Visitors | Requests |
 |---|---|---:|---:|
-| Web browsers | browser | 92 | 324 |
+| Web browsers | browser | 96 | 359 |
 | Claude (on user request) | assistant | 56 | 85 |
 | MCP clients with no recorded name | mcp client | 43 | 88 |
+| Claude Code | agent framework | 19 | 224 |
 | beyond-probe | mcp client | 18 | 18 |
-| Claude Code | agent framework | 16 | 171 |
 | Googlebot | crawler | 16 | 26 |
 | Meta AI crawler | crawler | 16 | 16 |
-| curl | script | 14 | 96 |
-| Python scripts | script | 14 | 89 |
-| Bots and crawlers with no recorded name | crawler | 12 | 34 |
+| Python scripts | script | 15 | 94 |
+| curl | script | 14 | 102 |
+| Clients with no recorded name | unknown | 13 | 56 |
 
 A visitor is an anonymous id that changes every day, summed over the days of the window, so one client returning on ten days counts ten times. Client names are self-reported by a user agent or an MCP client name. Only aggregates are kept; the live report, with every client and a daily series, is [`usage.json`](https://research.sparkey.ai/usage.json).
 <!-- usage:end -->
@@ -60,8 +60,8 @@ curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_a
 ```json
 {
   "edition": "2026-12-26",
-  "generated_at": "2026-12-26T01:00:23+00:00",
-  "files": 11
+  "generated_at": "2026-12-26T11:50:43+00:00",
+  "files": 14
 }
 ```
 <!-- manifest-example:end -->
@@ -70,7 +70,7 @@ curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_a
 
 ### 2. Add the MCP server to your assistant
 
-A read-only remote server on streamable HTTP with no sign-in, listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) as `ai.sparkey/research-benchmark`. It has <!-- mcp-tool-count:start -->eight<!-- mcp-tool-count:end --> tools; start with `get_benchmark_overview`.
+A read-only remote server on streamable HTTP with no sign-in, listed in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) as `ai.sparkey/research-benchmark`. It has <!-- mcp-tool-count:start -->nine<!-- mcp-tool-count:end --> tools; start with `get_benchmark_overview`.
 
 Claude Code ([docs](https://code.claude.com/docs/en/mcp)):
 
@@ -131,15 +131,15 @@ for r in cycle:
 
 <!-- dataset-example-output:start -->
 ```text
-human 6.6 341315
-ai_assisted 11.25 52675
-agent 2.41 11837
-bot 1.53 84535
-any 5.24 490362
+human 5.73 382349
+ai_assisted 3.82 75672
+agent 1.75 16784
+bot 1.65 96506
+any 4.21 571311
 ```
 <!-- dataset-example-output:end -->
 
-Other tables: <!-- dataset-other-tables:start -->`repositories`, `repository_months`, `agent_mix`, `session_metrics`<!-- dataset-other-tables:end -->.
+Other tables: <!-- dataset-other-tables:start -->`repositories`, `repository_months`, `agent_pull_request_metrics`, `language_pull_request_metrics`, `agent_mix`, `session_metrics`<!-- dataset-other-tables:end -->.
 
 ### 4. Answer a question in Python
 
@@ -164,9 +164,9 @@ print("Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0")
 
 <!-- answer-question-output:start -->
 ```text
-      human: median   6.60 h (p25 0.69, p75 51.5), 341,315 merged PRs in 1,031 repos
-ai_assisted: median  11.25 h (p25 0.86, p75 71.04), 52,675 merged PRs in 876 repos
-      agent: median   2.41 h (p25 0.48, p75 25.44), 11,837 merged PRs in 579 repos
+      human: median   5.73 h (p25 0.62, p75 46.76), 382,349 merged PRs in 1,239 repos
+ai_assisted: median   3.82 h (p25 0.43, p75 37.56), 75,672 merged PRs in 1,069 repos
+      agent: median   1.75 h (p25 0.45, p75 16.99), 16,784 merged PRs in 692 repos
 Source: Sparkey AI SDLC Benchmark, cohort all, CC BY 4.0
 ```
 <!-- answer-question-output:end -->
