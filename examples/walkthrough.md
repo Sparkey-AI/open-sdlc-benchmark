@@ -1,6 +1,6 @@
 # Three questions, answered from the API
 
-Each answer is one `curl` command piped to [`jq`](https://jqlang.org/). The output under each command is what it printed on <!-- walkthrough-date:start -->2026-12-26<!-- walkthrough-date:end --> for edition <!-- walkthrough-edition:start -->2026-12-26<!-- walkthrough-edition:end -->; run it again for the current edition. All figures describe the sampled public GitHub repositories (see the [method](https://research.sparkey.ai/v1/benchmark/method.json)).
+Each answer is one `curl` command piped to [`jq`](https://jqlang.org/). The output under each command is what it printed on <!-- walkthrough-date:start -->2026-12-27<!-- walkthrough-date:end --> for edition <!-- walkthrough-edition:start -->2026-12-27<!-- walkthrough-edition:end -->; run it again for the current edition. All figures describe the sampled public GitHub repositories (see the [method](https://research.sparkey.ai/v1/benchmark/method.json)).
 
 ## 1. How long do pull requests wait for their first review, by who wrote them?
 
@@ -11,11 +11,11 @@ curl -s https://research.sparkey.ai/v1/benchmark/cohorts/all.json \
 
 <!-- walkthrough-review-output:start -->
 ```text
-human	5.39	236954
-ai_assisted	13.43	30240
-agent	1.95	6942
-bot	5.88	37111
-any	6.08	311247
+human	5.39	236968
+ai_assisted	13.44	30257
+agent	1.95	6940
+bot	5.88	37131
+any	6.08	311296
 ```
 <!-- walkthrough-review-output:end -->
 
@@ -30,10 +30,10 @@ curl -s https://research.sparkey.ai/v1/benchmark/agents.json \
 
 <!-- walkthrough-agents-output:start -->
 ```text
-claude_code	0.4364	8840	292
-copilot	0.3087	9040	676
+claude_code	0.4371	8860	293
+copilot	0.3082	9041	676
 devin	0.1176	2158	42
-cursor	0.1021	1783	114
+cursor	0.1019	1783	114
 codex	0.0313	987	83
 jules	0.004	126	19
 ```
@@ -55,7 +55,7 @@ curl -s https://research.sparkey.ai/mcp \
 <!-- walkthrough-sessions-output:start -->
 ```json
 {
-  "edition": "2026-12-26",
+  "edition": "2026-12-27",
   "datasets": [
     {
       "dataset_name": "AgentLogs",
