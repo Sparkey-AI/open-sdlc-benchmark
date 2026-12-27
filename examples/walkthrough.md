@@ -12,10 +12,10 @@ curl -s https://research.sparkey.ai/v1/benchmark/cohorts/all.json \
 <!-- walkthrough-review-output:start -->
 ```text
 human	5.39	236968
-ai_assisted	13.44	30256
+ai_assisted	13.44	30257
 agent	1.95	6940
-bot	5.88	37129
-any	6.07	311293
+bot	5.88	37131
+any	6.08	311296
 ```
 <!-- walkthrough-review-output:end -->
 
@@ -30,10 +30,10 @@ curl -s https://research.sparkey.ai/v1/benchmark/agents.json \
 
 <!-- walkthrough-agents-output:start -->
 ```text
-claude_code	0.437	8858	293
+claude_code	0.4371	8860	293
 copilot	0.3082	9041	676
 devin	0.1176	2158	42
-cursor	0.102	1783	114
+cursor	0.1019	1783	114
 codex	0.0313	987	83
 jules	0.004	126	19
 ```
