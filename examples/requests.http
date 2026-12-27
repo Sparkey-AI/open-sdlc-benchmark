@@ -39,7 +39,7 @@ GET {{api}}/v1/benchmark/agents.json
 ### Coding-agent session and token usage from public session datasets
 GET {{api}}/v1/benchmark/sessions.json
 
-### Sampled repositories with per-repository summaries (about 6 MB)
+### Sampled repositories with per-repository summaries (about 13 MB)
 GET {{api}}/v1/benchmark/repositories.json
 
 ### Monthly series per repository (about 4 MB)
