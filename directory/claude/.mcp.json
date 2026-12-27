@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sparkey-research": {
+      "type": "http",
+      "url": "https://research.sparkey.ai/mcp"
+    }
+  }
+}

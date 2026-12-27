@@ -115,7 +115,7 @@ GitHub Copilot in VS Code, in a workspace-root `.mcp.json` or `~/.copilot/mcp-co
 }
 ```
 
-This repository is also a Claude Code plugin, a Cursor plugin and a Gemini CLI extension: each bundles the remote server above and the [`sdlc-benchmark` skill](skills/sdlc-benchmark/SKILL.md), and runs no code on your machine unless you ask for the [local comparison](#compare-your-repositories-against-the-benchmark). For chat assistants that take a custom connector URL, see [sparkey.ai/agents](https://sparkey.ai/agents/).
+This repository is also a Claude Code plugin, a Cursor plugin and a Gemini CLI extension: each bundles the remote server above and the [`sdlc-benchmark` skill](skills/sdlc-benchmark/SKILL.md), and runs no code on your machine unless you ask for the [local comparison](#compare-your-repositories-against-the-benchmark). For chat assistants that take a custom connector URL, see [sparkey.ai/agents](https://sparkey.ai/agents/). The Claude directory listing is built from [`directory/claude`](directory/claude), which holds the server and a shorter skill, without the local comparison.
 
 ### 3. Load the Hugging Face dataset
 
