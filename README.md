@@ -1,7 +1,7 @@
 # Open SDLC Benchmark
 
 <!-- badges:start -->
-[![edition](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fmanifest.json&query=%24.edition&label=edition&color=blue)](https://research.sparkey.ai/v1/manifest.json) [![repositories](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fbenchmark%2Fcohorts%2Fall.json&query=%24.shares.whole_period.sample.repositories&label=repositories&color=blue)](https://research.sparkey.ai/v1/benchmark/repositories.json) [![sampled pull requests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fbenchmark%2Fcohorts%2Fall.json&query=%24.shares.whole_period.sample.rows&label=sampled%20pull%20requests&color=blue)](https://sparkey.ai/sdlc-benchmark/) [![visitors, 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fusage.json&query=%24.totals.visitors&label=visitors%2C%2030%20days&color=brightgreen)](https://research.sparkey.ai/usage.json) [![requests, 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fusage.json&query=%24.totals.requests&label=requests%2C%2030%20days&color=brightgreen)](https://research.sparkey.ai/usage.json) [![MCP: remote, no sign-in](https://img.shields.io/badge/MCP-remote%2C%20no%20sign--in-8A2BE2)](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) [![dataset: Hugging Face](https://img.shields.io/badge/dataset-Hugging%20Face-yellow)](https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark) [![data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](LICENSE-DATA) [![code: MIT](https://img.shields.io/badge/code-MIT-lightgrey)](LICENSE)
+[![edition](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fmanifest.json&query=%24.edition&label=edition&color=blue)](https://research.sparkey.ai/v1/manifest.json) [![repositories](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fbenchmark%2Fcohorts%2Fall.json&query=%24.shares.whole_period.sample.repositories&label=repositories&color=blue)](https://research.sparkey.ai/v1/benchmark/repositories.json) [![measured pull requests](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fv1%2Fbenchmark%2Fcohorts%2Fall.json&query=%24.shares.whole_period.sample.rows&label=measured%20pull%20requests&color=blue)](https://sparkey.ai/sdlc-benchmark/) [![visitors, 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fusage.json&query=%24.totals.visitors&label=visitors%2C%2030%20days&color=brightgreen)](https://research.sparkey.ai/usage.json) [![requests, 30 days](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fresearch.sparkey.ai%2Fusage.json&query=%24.totals.requests&label=requests%2C%2030%20days&color=brightgreen)](https://research.sparkey.ai/usage.json) [![MCP: remote, no sign-in](https://img.shields.io/badge/MCP-remote%2C%20no%20sign--in-8A2BE2)](https://registry.modelcontextprotocol.io/v0/servers?search=ai.sparkey/research-benchmark) [![dataset: Hugging Face](https://img.shields.io/badge/dataset-Hugging%20Face-yellow)](https://huggingface.co/datasets/sparkey-ai/open-sdlc-benchmark) [![data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](LICENSE-DATA) [![code: MIT](https://img.shields.io/badge/code-MIT-lightgrey)](LICENSE)
 <!-- badges:end -->
 
 An open benchmark of software delivery and AI coding agent use, measured every day on sampled public GitHub repositories and public coding-agent session datasets. It reports pull-request cycle time, time to first review, merge rate, size, revert and changes-requested rates, split by who opened the pull request (a person, a person with an AI tool marker, a coding agent or a bot), plus agent and tool mix and session token usage.
@@ -11,16 +11,16 @@ Figures: [sparkey.ai/sdlc-benchmark](https://sparkey.ai/sdlc-benchmark/) · API:
 ## Headline figures
 
 <!-- figures:start -->
-Edition **2026-12-27** (generated 2026-12-27T02:24:19+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
+Edition **2026-12-27** (generated 2026-12-27T12:32:36+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
 
 | Pull requests by | Sampled PRs | Repositories | Merge rate | Median cycle time | Median time to first review | Median size (lines) |
 |---|---:|---:|---:|---:|---:|---:|
-| Human | 482,176 | 1,243 | 83.6% | 5.72 h | 5.39 h | 85 |
-| AI-assisted (person, with an AI tool marker) | 93,150 | 1,125 | 86.5% | 3.55 h | 13.44 h | 182 |
-| Coding agent | 22,955 | 898 | 77.3% | 1.70 h | 1.95 h | 112 |
-| Bot (dependency and automation accounts) | 137,189 | 863 | 75.8% | 1.68 h | 5.88 h | 13 |
+| Human | 742,085 | 1,243 | 83.5% | 5.65 h | 5.39 h | 85 |
+| AI-assisted (person, with an AI tool marker) | 162,561 | 1,125 | 86.8% | 3.51 h | 14.01 h | 183 |
+| Coding agent | 35,224 | 900 | 77.5% | 1.72 h | 1.97 h | 112 |
+| Bot (dependency and automation accounts) | 197,369 | 866 | 75.9% | 1.67 h | 5.88 h | 13 |
 
-Of 598,281 sampled non-bot pull requests in 1,251 repositories, 17.3% were AI-assisted and 3.8% were opened by a coding agent (weighted shares). Bots are a class of their own and are left out of these shares.
+Of 939,870 measured non-bot pull requests in 1,251 repositories, 17.3% were AI-assisted and 3.8% were opened by a coding agent (weighted shares). Bots are a class of their own and are left out of these shares.
 
 These figures describe the sampled public GitHub repositories, not all of open source and not private teams. Agent attribution relies on visible markers (an agent's own account or branch convention, a co-author trailer or generated-with footer); AI use that leaves no trace is counted as human. Rates and medians are weighted; cycle time covers merged pull requests and time to first review covers reviewed ones, and each figure's own sample size is in [`cohorts/all.json`](https://research.sparkey.ai/v1/benchmark/cohorts/all.json).
 <!-- figures:end -->
@@ -28,20 +28,20 @@ These figures describe the sampled public GitHub repositories, not all of open s
 ## Who uses it
 
 <!-- usage:start -->
-In the 30 days to 2026-12-27, the service counted **1,081 visitors** and **5,606 requests**: 4,097 over MCP, 1,322 to the JSON API, 33 over A2A and 16 searches. The clients with the most visitors, as each names itself:
+In the 30 days to 2026-12-27, the service counted **1,290 visitors** and **6,886 requests**: 5,082 over MCP, 1,569 to the JSON API, 45 over A2A and 20 searches. The clients with the most visitors, as each names itself:
 
 | Client | Kind | Visitors | Requests |
 |---|---|---:|---:|
-| Web browsers | browser | 120 | 435 |
-| Claude (on user request) | assistant | 79 | 128 |
-| MCP clients with no recorded name | mcp client | 43 | 88 |
-| Node.js scripts | script | 28 | 536 |
-| Googlebot | crawler | 26 | 41 |
-| Claude Code | agent framework | 22 | 254 |
-| curl | script | 21 | 149 |
-| GoogleOther | crawler | 20 | 25 |
-| beyond-probe | mcp client | 20 | 20 |
-| Python scripts | script | 16 | 108 |
+| Web browsers | browser | 149 | 570 |
+| Claude (on user request) | assistant | 125 | 249 |
+| MCP clients with no recorded name | mcp client | 44 | 90 |
+| Claude Code | agent framework | 36 | 423 |
+| Node.js scripts | script | 35 | 649 |
+| Googlebot | crawler | 27 | 42 |
+| curl | script | 25 | 159 |
+| GoogleOther | crawler | 21 | 26 |
+| beyond-probe | mcp client | 21 | 21 |
+| Python scripts | script | 18 | 122 |
 
 A visitor is an anonymous id that changes every day, summed over the days of the window, so one client returning on ten days counts ten times. Client names are self-reported by a user agent or an MCP client name. Only aggregates are kept; the live report, with every client and a daily series, is [`usage.json`](https://research.sparkey.ai/usage.json).
 <!-- usage:end -->
@@ -60,7 +60,7 @@ curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_a
 ```json
 {
   "edition": "2026-12-27",
-  "generated_at": "2026-12-27T02:24:19+00:00",
+  "generated_at": "2026-12-27T12:32:36+00:00",
   "files": 15
 }
 ```
@@ -131,11 +131,11 @@ for r in cycle:
 
 <!-- dataset-example-output:start -->
 ```text
-human 5.72 382595
-ai_assisted 3.55 75865
-agent 1.7 16788
-bot 1.68 96590
-any 4.2 571838
+human 5.65 588958
+ai_assisted 3.51 133181
+agent 1.72 25388
+bot 1.67 145863
+any 4.2 893390
 ```
 <!-- dataset-example-output:end -->
 
@@ -164,9 +164,9 @@ print("Source: Sparkey AI SDLC Benchmark, CC BY 4.0")
 
 <!-- answer-question-output:start -->
 ```text
-      human: median   5.72 h (p25 0.62, p75 46.68), 382,595 merged PRs in 1,239 repos
-ai_assisted: median   3.55 h (p25 0.42, p75 34.58), 75,865 merged PRs in 1,069 repos
-      agent: median   1.70 h (p25 0.44, p75 15.81), 16,788 merged PRs in 692 repos
+      human: median   5.65 h (p25 0.62, p75 46.22), 588,958 merged PRs in 1,239 repos
+ai_assisted: median   3.51 h (p25 0.43, p75 32.76), 133,181 merged PRs in 1,070 repos
+      agent: median   1.72 h (p25 0.44, p75 15.77), 25,388 merged PRs in 695 repos
 Source: Sparkey AI SDLC Benchmark, CC BY 4.0
 ```
 <!-- answer-question-output:end -->

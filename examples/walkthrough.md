@@ -11,11 +11,11 @@ curl -s https://research.sparkey.ai/v1/benchmark/cohorts/all.json \
 
 <!-- walkthrough-review-output:start -->
 ```text
-human	5.39	236968
-ai_assisted	13.44	30257
-agent	1.95	6940
-bot	5.88	37131
-any	6.08	311296
+human	5.39	365187
+ai_assisted	14.01	56075
+agent	1.97	10171
+bot	5.88	51012
+any	6.08	482445
 ```
 <!-- walkthrough-review-output:end -->
 
@@ -30,11 +30,11 @@ curl -s https://research.sparkey.ai/v1/benchmark/agents.json \
 
 <!-- walkthrough-agents-output:start -->
 ```text
-claude_code	0.4371	8860	293
-copilot	0.3082	9041	676
-devin	0.1176	2158	42
-cursor	0.1019	1783	114
-codex	0.0313	987	83
+claude_code	0.4403	13947	295
+copilot	0.3099	9814	677
+devin	0.1167	7247	42
+cursor	0.0979	3099	118
+codex	0.0313	991	83
 jules	0.004	126	19
 ```
 <!-- walkthrough-agents-output:end -->
@@ -66,8 +66,8 @@ curl -s https://research.sparkey.ai/mcp \
           "rows": 635886
         },
         "linked_sample": {
-          "repositories": 572,
-          "rows": 6612
+          "repositories": 573,
+          "rows": 7726
         },
         "metrics": {
           "tokens_per_session": {
@@ -76,9 +76,9 @@ curl -s https://research.sparkey.ai/mcp \
             "p75": 196194
           },
           "tokens_per_merged_pr": {
-            "p25": 46494,
-            "p50": 103877,
-            "p75": 233345
+            "p25": 41895,
+            "p50": 95570,
+            "p75": 214521
           }
         }
       }
