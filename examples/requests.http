@@ -48,7 +48,7 @@ GET {{api}}/v1/benchmark/repository_months.json
 ### Code-derived repository metrics per cohort, primary language and star band
 GET {{api}}/v1/benchmark/repository_inspection.json
 
-### Code-derived repository metrics month by month, per cohort and per repository (about 1 MB)
+### Code-derived repository metrics month by month, per cohort and per repository (about 7 MB)
 GET {{api}}/v1/benchmark/repository_inspection_months.json
 
 ### Recent editions with a summary and headline figures each
