@@ -39,7 +39,7 @@ GET {{api}}/v1/benchmark/agents.json
 ### Coding-agent session and token usage from public session datasets
 GET {{api}}/v1/benchmark/sessions.json
 
-### Sampled repositories with per-repository summaries (about 13 MB)
+### Sampled repositories with per-repository summaries (about 15 MB)
 GET {{api}}/v1/benchmark/repositories.json
 
 ### Monthly series per repository (about 4 MB)
@@ -48,7 +48,7 @@ GET {{api}}/v1/benchmark/repository_months.json
 ### Code-derived repository metrics per cohort, primary language and star band, with figures per author class
 GET {{api}}/v1/benchmark/repository_inspection.json
 
-### Code-derived repository metrics month by month, per cohort and per repository (about 8 MB)
+### Code-derived repository metrics month by month, per cohort and per repository (about 9 MB)
 GET {{api}}/v1/benchmark/repository_inspection_months.json
 
 ### Recent editions with a summary and headline figures each
