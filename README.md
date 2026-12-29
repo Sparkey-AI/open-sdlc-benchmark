@@ -11,16 +11,16 @@ Figures: [sparkey.ai/sdlc-benchmark](https://sparkey.ai/sdlc-benchmark/) · API:
 ## Headline figures
 
 <!-- figures:start -->
-Edition **2026-12-28** (generated 2026-12-28T01:00:23+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
+Edition **2026-12-29** (generated 2026-12-29T01:00:24+00:00), cohort `all`, pull requests from 2025-01 to 2026-12 (the last month is partial).
 
 | Pull requests by | Sampled PRs | Repositories | Merge rate | Median cycle time | Median time to first review | Median size (lines) |
 |---|---:|---:|---:|---:|---:|---:|
-| Human | 840,669 | 1,267 | 81.4% | 4.94 h | 5.23 h | 88 |
-| AI-assisted (person, with an AI tool marker) | 172,875 | 1,148 | 85.1% | 3.53 h | 13.28 h | 182 |
-| Coding agent | 36,268 | 921 | 77.0% | 1.71 h | 1.94 h | 114 |
-| Bot (dependency and automation accounts) | 202,846 | 879 | 75.3% | 1.66 h | 5.83 h | 14 |
+| Human | 845,310 | 1,267 | 81.5% | 4.92 h | 5.23 h | 88 |
+| AI-assisted (person, with an AI tool marker) | 173,726 | 1,149 | 85.1% | 3.54 h | 13.29 h | 182 |
+| Coding agent | 36,402 | 924 | 77.0% | 1.71 h | 1.95 h | 114 |
+| Bot (dependency and automation accounts) | 203,676 | 879 | 75.3% | 1.66 h | 5.81 h | 14 |
 
-Of 1,049,812 measured non-bot pull requests in 1,275 repositories, 16.5% were AI-assisted and 3.5% were opened by a coding agent (weighted shares). Bots are a class of their own and are left out of these shares.
+Of 1,055,438 measured non-bot pull requests in 1,275 repositories, 16.5% were AI-assisted and 3.5% were opened by a coding agent (weighted shares). Bots are a class of their own and are left out of these shares.
 
 These figures describe the sampled public GitHub repositories, not all of open source and not private teams. Agent attribution relies on visible markers (an agent's own account or branch convention, a co-author trailer or generated-with footer); AI use that leaves no trace is counted as human. Rates and medians are weighted; cycle time covers merged pull requests and time to first review covers reviewed ones, and each figure's own sample size is in [`cohorts/all.json`](https://research.sparkey.ai/v1/benchmark/cohorts/all.json).
 <!-- figures:end -->
@@ -28,20 +28,20 @@ These figures describe the sampled public GitHub repositories, not all of open s
 ## Who uses it
 
 <!-- usage:start -->
-In the 30 days to 2026-12-28, the service counted **1,766 visitors** and **9,599 requests**: 7,254 over MCP, 2,015 to the JSON API, 60 over A2A and 27 searches. The clients with the most visitors, as each names itself:
+In the 30 days to 2026-12-29, the service counted **2,050 visitors** and **11,203 requests**: 8,482 over MCP, 2,350 to the JSON API, 73 over A2A and 32 searches. The clients with the most visitors, as each names itself:
 
 | Client | Kind | Visitors | Requests |
 |---|---|---:|---:|
-| Web browsers | browser | 232 | 835 |
-| Claude (on user request) | assistant | 187 | 605 |
-| Claude Code | agent framework | 91 | 888 |
-| Node.js scripts | script | 44 | 792 |
-| MCP clients with no recorded name | mcp client | 44 | 90 |
-| Googlebot | crawler | 39 | 57 |
-| curl | script | 27 | 163 |
+| Web browsers | browser | 312 | 1,037 |
+| Claude (on user request) | assistant | 202 | 743 |
+| Claude Code | agent framework | 110 | 1,046 |
+| Node.js scripts | script | 48 | 924 |
+| MCP clients with no recorded name | mcp client | 46 | 94 |
+| Googlebot | crawler | 42 | 60 |
+| curl | script | 28 | 170 |
+| Clients with no recorded name | unknown | 28 | 77 |
 | OAI-AdsBot | crawler | 26 | 27 |
-| beyond-probe | mcp client | 24 | 24 |
-| Clients with no recorded name | unknown | 21 | 69 |
+| beyond-probe | mcp client | 26 | 26 |
 
 A visitor is an anonymous id that changes every day, summed over the days of the window, so one client returning on ten days counts ten times. Client names are self-reported by a user agent or an MCP client name. Only aggregates are kept; the live report, with every client and a daily series, is [`usage.json`](https://research.sparkey.ai/usage.json).
 <!-- usage:end -->
@@ -59,8 +59,8 @@ curl -s https://research.sparkey.ai/v1/manifest.json | jq '{edition, generated_a
 <!-- manifest-example:start -->
 ```json
 {
-  "edition": "2026-12-28",
-  "generated_at": "2026-12-28T01:00:23+00:00",
+  "edition": "2026-12-29",
+  "generated_at": "2026-12-29T01:00:24+00:00",
   "files": 15
 }
 ```
@@ -131,11 +131,11 @@ for r in cycle:
 
 <!-- dataset-example-output:start -->
 ```text
-human 4.94 649150
-ai_assisted 3.53 138232
-agent 1.71 25922
-bot 1.66 148670
-any 3.92 961974
+human 4.92 651970
+ai_assisted 3.54 138951
+agent 1.71 26012
+bot 1.66 149242
+any 3.92 966175
 ```
 <!-- dataset-example-output:end -->
 
@@ -164,9 +164,9 @@ print("Source: Sparkey AI SDLC Benchmark, CC BY 4.0")
 
 <!-- answer-question-output:start -->
 ```text
-      human: median   4.94 h (p25 0.57, p75 43.15), 649,150 merged PRs in 1,263 repos
-ai_assisted: median   3.53 h (p25 0.44, p75 32.39), 138,232 merged PRs in 1,093 repos
-      agent: median   1.71 h (p25 0.44, p75 15.61), 25,922 merged PRs in 708 repos
+      human: median   4.92 h (p25 0.57, p75 43.03), 651,970 merged PRs in 1,263 repos
+ai_assisted: median   3.54 h (p25 0.44, p75 32.51), 138,951 merged PRs in 1,095 repos
+      agent: median   1.71 h (p25 0.44, p75 15.48), 26,012 merged PRs in 710 repos
 Source: Sparkey AI SDLC Benchmark, CC BY 4.0
 ```
 <!-- answer-question-output:end -->
