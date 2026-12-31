@@ -1,6 +1,6 @@
 # Three questions, answered from the API
 
-Each answer is one `curl` command piped to [`jq`](https://jqlang.org/). The output under each command is what it printed on <!-- walkthrough-date:start -->2026-12-30<!-- walkthrough-date:end --> for edition <!-- walkthrough-edition:start -->2026-12-30<!-- walkthrough-edition:end -->; run it again for the current edition. All figures describe the sampled public GitHub repositories (see the [method](https://research.sparkey.ai/v1/benchmark/method.json)).
+Each answer is one `curl` command piped to [`jq`](https://jqlang.org/). The output under each command is what it printed on <!-- walkthrough-date:start -->2026-12-31<!-- walkthrough-date:end --> for edition <!-- walkthrough-edition:start -->2026-12-31<!-- walkthrough-edition:end -->; run it again for the current edition. All figures describe the sampled public GitHub repositories (see the [method](https://research.sparkey.ai/v1/benchmark/method.json)).
 
 ## 1. How long do pull requests wait for their first review, by who wrote them?
 
@@ -11,11 +11,11 @@ curl -s https://research.sparkey.ai/v1/benchmark/cohorts/all.json \
 
 <!-- walkthrough-review-output:start -->
 ```text
-human	5.24	380134
-ai_assisted	13.33	59118
-agent	1.96	10389
-bot	5.8	51829
-any	5.91	501470
+human	5.24	381188
+ai_assisted	13.37	59351
+agent	1.98	10424
+bot	5.81	52022
+any	5.92	502985
 ```
 <!-- walkthrough-review-output:end -->
 
@@ -30,11 +30,11 @@ curl -s https://research.sparkey.ai/v1/benchmark/agents.json \
 
 <!-- walkthrough-agents-output:start -->
 ```text
-claude_code	0.4369	14451	316
-copilot	0.2984	9868	684
-devin	0.1225	7464	45
-cursor	0.1084	3584	136
-codex	0.03	991	83
+claude_code	0.4381	14538	317
+copilot	0.2975	9869	684
+devin	0.1225	7467	45
+cursor	0.1082	3589	137
+codex	0.0299	991	83
 jules	0.0038	126	19
 ```
 <!-- walkthrough-agents-output:end -->
@@ -55,7 +55,7 @@ curl -s https://research.sparkey.ai/mcp \
 <!-- walkthrough-sessions-output:start -->
 ```json
 {
-  "edition": "2026-12-30",
+  "edition": "2026-12-31",
   "datasets": [
     {
       "dataset_name": "AgentLogs",
