@@ -42,13 +42,13 @@ GET {{api}}/v1/benchmark/sessions.json
 ### Sampled repositories with per-repository summaries (about 17 MB)
 GET {{api}}/v1/benchmark/repositories.json
 
-### Monthly series per repository (about 4 MB)
+### Monthly series per repository (about 5 MB)
 GET {{api}}/v1/benchmark/repository_months.json
 
 ### Code-derived repository metrics per cohort, primary language and star band, with figures per author class
 GET {{api}}/v1/benchmark/repository_inspection.json
 
-### Code-derived repository metrics month by month, per cohort and per repository (about 9 MB)
+### Code-derived repository metrics month by month, per cohort and per repository (about 10 MB)
 GET {{api}}/v1/benchmark/repository_inspection_months.json
 
 ### Recent editions with a summary and headline figures each
